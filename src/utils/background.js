@@ -71,48 +71,6 @@ export async function injectContentScript(tabId, status, url) {
   }
 }
 
-export function showNotificationTab(details) {
-  // Show some kind of notification tab to the user after install/upgrade.
-  console.debug(
-    'RECAP: showing install/upgrade notification if ' + 'version matches'
-  );
-  let currentVersion = chrome.runtime.getManifest().version;
-  if (details.reason === 'update' && currentVersion === '1.2.3') {
-    // This version is when we pushed for donations. Show that page.
-    chrome.tabs.create({
-      url: 'https://free.law/fundraisers/2017/recap/',
-    });
-  } else if (details.reason === 'update' && currentVersion === '1.2.10') {
-    chrome.tabs.create({
-      url: 'https://free.law/fundraisers/2018/recap/',
-    });
-  } else if (details.reason === 'update' && currentVersion === '1.2.15') {
-    chrome.tabs.create({
-      url: 'https://free.law/fundraisers/2019/recap/',
-    });
-  } else if (details.reason === 'update' && currentVersion === '1.2.27') {
-    chrome.tabs.create({
-      url: 'https://free.law/fundraiser/2021/recap',
-    });
-  } else if (details.reason === 'update' && currentVersion === '1.2.31') {
-    chrome.tabs.create({
-      url: 'https://free.law/fundraiser/2022/recap',
-    });
-  } else if (details.reason === 'update' && currentVersion === '2.4.2') {
-    chrome.tabs.create({
-      url: 'https://donate.free.law/forms/11',
-    });
-  } else if (details.reason === 'update' && currentVersion === '2.8.2') {
-    chrome.tabs.create({
-      url: 'https://free.law/fundraiser/2024/recap',
-    });
-  } else if (details.reason === 'update' && currentVersion === '2.8.6') {
-    chrome.tabs.create({
-      url: 'https://free.law/fundraiser/recap',
-    });
-  }
-}
-
 export function getAndStoreMetaData(req, sender, sendResponse) {
   const getViewMetaData = () => {
     // The ACMS site exposes a data object (`window.showDocViewModel`) on the
