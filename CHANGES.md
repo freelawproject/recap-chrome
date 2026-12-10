@@ -8,7 +8,7 @@ Features:
  - None yet
 
 Changes:
- - None yet
+ - Replace the X/Twitter link in the extension popup with links to Free Law Project on Bluesky and LinkedIn.
 
 Fixes:
  - None yet
