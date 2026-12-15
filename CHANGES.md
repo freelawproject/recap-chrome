@@ -5,7 +5,7 @@
 The following changes are not yet released, but are code complete:
 
 Features:
- - None yet
+ - Support the Alien Terrorist Removal Court's new CM/ECF site at ecf.atrc.uscourts.gov, including lawyer-style filenames for its documents.
 
 Changes:
  - None yet
