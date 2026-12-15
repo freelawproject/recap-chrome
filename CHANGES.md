@@ -14,7 +14,7 @@ Fixes:
  - None yet
 
 For developers:
- - Nothing yet
+ - Automate releases. Run the "Prepare release" workflow to open a release PR; merging it publishes to the Chrome Web Store and Firefox Add-ons. See RELEASING.md.
 
 ### 2.8.9 (2026-08-04)
 

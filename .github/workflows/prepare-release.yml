@@ -1,0 +1,81 @@
+# Opens a release PR in one click. See RELEASING.md.
+#
+# Run it from the Actions tab and pick patch, minor, or major. It bumps the
+# version in src/manifest.json and package.json, moves the "Upcoming" entries
+# in CHANGES.md under the new version, and opens a PR. Merging that PR runs
+# the Release workflow, which publishes to the stores.
+name: Prepare release
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Which part of the version to bump
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+
+permissions: {}
+
+concurrency:
+  group: prepare-release
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # push the release branch
+      pull-requests: write # open the release PR
+      actions: write # start the tests on the release branch (see below)
+    steps:
+      # Credentials stay in the checkout so we can push. Nothing in this job
+      # installs or runs third-party code.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.x
+
+      - id: bump
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: node scripts/bump-version.mjs "$BUMP"
+
+      - name: Open the release PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.bump.outputs.version }}
+        run: |
+          branch="release/$VERSION"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -am "feat(packaging): Release $VERSION"
+          git push origin "$branch"
+
+          {
+            echo "Releases $VERSION. Merging this PR publishes it to the Chrome Web Store and Firefox Add-ons."
+            echo
+            echo "Before merging:"
+            echo "- [ ] Do the [manual QA tests](https://github.com/freelawproject/recap/wiki/QA-Testing) on this branch."
+            echo "- [ ] Check the release notes below. Edit CHANGES.md on this branch if they need work."
+            echo
+            echo "## Release notes"
+            echo
+            node scripts/release-notes.mjs "$VERSION"
+          } > body.md
+
+          if ! gh pr create --base main --head "$branch" \
+              --title "feat(packaging): Release $VERSION" --body-file body.md; then
+            echo "::warning::Couldn't open the PR. Turn on Settings → Actions → General → 'Allow GitHub Actions to create and approve pull requests', or open it by hand: https://github.com/$GITHUB_REPOSITORY/compare/main...$branch"
+          fi
+
+          # GitHub doesn't start workflows for pushes made with GITHUB_TOKEN,
+          # so the required test checks would never report on this PR. A
+          # workflow_dispatch is the one event GITHUB_TOKEN may trigger, and
+          # its checks land on the branch's head commit, which satisfies the
+          # branch protection rule.
+          gh workflow run test.yml --ref "$branch"
