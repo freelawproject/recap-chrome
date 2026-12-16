@@ -7,6 +7,9 @@ on:
   pull_request:
     branches:
       - 'main'
+  # Lets the "Prepare release" workflow run the tests on the release PR's
+  # branch. Pushes made by GitHub Actions don't trigger workflows on their own.
+  workflow_dispatch:
 
 jobs:
   build:

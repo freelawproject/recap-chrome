@@ -15,6 +15,7 @@ Fixes:
  - None yet
 
 For developers:
+ - Automate releases. Run the "Prepare release" workflow to open a release PR; merging it publishes to the Chrome Web Store and Firefox Add-ons. See RELEASING.md.
  - Replace the version-pinned `showNotificationTab` with a dated campaign in `src/utils/fundraiser.js`. To run a new campaign, update its `id`, `url` and `end`.
 
 ### 2.8.9 (2026-08-04)
