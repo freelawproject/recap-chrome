@@ -158,6 +158,17 @@ footer #disable_recap_toggle {
 footer #badges {
   justify-self: end;
 }
+/* Centers inline SVG icons (Font Awesome 4.7 lacks some brands) in .fa-stack */
+footer #badges .svg-stack {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+}
+footer #badges .svg-icon {
+  width: 1em;
+  height: 1em;
+}
 footer #version {
   justify-self: center;
 }
