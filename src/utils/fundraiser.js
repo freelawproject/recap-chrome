@@ -19,6 +19,12 @@ const getItem = (key) =>
 const setItems = (items) =>
   new Promise((resolve) => chrome.storage.local.set(items, resolve));
 const getAllTabs = () => new Promise((resolve) => chrome.tabs.query({}, resolve));
+// Resolves to true if the tab opened. Browsers refuse at times, e.g. Chrome
+// while a tab is being dragged or closed.
+const openTab = (url) =>
+  new Promise((resolve) =>
+    chrome.tabs.create({ url }, () => resolve(!chrome.runtime.lastError))
+  );
 
 // Listener for chrome.runtime.onInstalled: marks the page as waiting, then
 // tries to open it right away.
@@ -37,14 +43,17 @@ export async function maybeShowFundraiserTab() {
   if (checking || new Date() >= FUNDRAISER.end) return;
   checking = true;
   try {
+    if ((await getItem('fundraiser_shown')) === FUNDRAISER.id) return;
     if ((await getItem('fundraiser_pending')) !== FUNDRAISER.id) return;
     const tabs = await getAllTabs();
     if (tabs.some((tab) => tab.audible)) return;
+    // Record it as shown only once the tab has opened. If it didn't, it stays
+    // waiting and the next tab switch tries again.
+    if (!(await openTab(FUNDRAISER.url))) return;
     await setItems({
       fundraiser_pending: null,
       fundraiser_shown: FUNDRAISER.id,
     });
-    chrome.tabs.create({ url: FUNDRAISER.url });
   } finally {
     checking = false;
   }
