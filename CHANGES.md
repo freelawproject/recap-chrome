@@ -5,6 +5,7 @@
 The following changes are not yet released, but are code complete:
 
 Features:
+ - Support the Alien Terrorist Removal Court's new CM/ECF site at ecf.atrc.uscourts.gov, including lawyer-style filenames for its documents.
  - After updating, RECAP opens the year-end fundraising page in a new tab once, through December 31. To avoid interrupting calls and videos, if a browser tab is playing sound at that moment, it waits until the user next switches tabs with no sound playing.
 
 Changes:

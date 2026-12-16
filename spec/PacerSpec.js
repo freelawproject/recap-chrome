@@ -96,6 +96,11 @@ describe('The PACER module', function () {
       expect(PACER.getCourtFromUrl(FedcourtsBogusUrl)).toBe(null);
     });
 
+    it('matches the Alien Terrorist Removal Court', function () {
+      const atrcDocketUrl = 'https://ecf.atrc.uscourts.gov/cgi-bin/DktRpt.pl?1';
+      expect(PACER.getCourtFromUrl(atrcDocketUrl)).toBe('atrc');
+    });
+
   });
 
   describe('convertToCourtListenerCourt', function () {
@@ -104,6 +109,9 @@ describe('The PACER module', function () {
     });
     it('should not change if not needed', function () {
       expect(PACER.convertToCourtListenerCourt('akb')).toBe('akb');
+    });
+    it('keeps the Alien Terrorist Removal Court ID', function () {
+      expect(PACER.convertToCourtListenerCourt('atrc')).toBe('atrc');
     });
   });
 
@@ -616,8 +624,18 @@ describe('The PACER module', function () {
       expect(PACER.isAppellateCourt('pawd')).toBe(false);
     });
 
+    it('returns false for the Alien Terrorist Removal Court', function () {
+      expect(PACER.isAppellateCourt('atrc')).toBe(false);
+    });
+
     it('returns false for patent nonsense', function () {
       expect(PACER.isAppellateCourt('pingpong')).toBe(false);
+    });
+  });
+
+  describe('COURT_ABBREVS', function () {
+    it('names the Alien Terrorist Removal Court in lawyer-style filenames', function () {
+      expect(PACER.COURT_ABBREVS['atrc']).toBe('ATRC');
     });
   });
 
