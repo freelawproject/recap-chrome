@@ -536,7 +536,9 @@ let PACER = {
 
   getCaseNumberFromInputs: function(url, document){
     if (PACER.isDocumentUrl(url)){
-      let inputs = document.querySelectorAll("input[type=button]");
+      let inputs = document.querySelectorAll(
+        "input[type=button], input[type=submit]"
+      );
       let last_input = inputs[inputs.length -1];
       if (inputs.length && last_input.value.includes("Download")) {
         // Attachment page.
