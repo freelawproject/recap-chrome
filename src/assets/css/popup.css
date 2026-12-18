@@ -1,0 +1,103 @@
+/* Loaded only by the extension popup, not by PACER content pages. */
+#options-body {
+  color-scheme: light;
+  --ink: #172844;
+  --muted: #4a5e77;
+  --line: #dce5f1;
+  --accent: #2752a3;
+  width: 580px;
+  max-width: 100%;
+  height: auto;
+  min-height: 400px;
+  margin: 0;
+  background: #f3f7fc;
+  color: var(--ink);
+  font: 14px/1.5 system-ui, sans-serif;
+}
+
+#options-body #container {
+  width: 100%;
+  height: auto;
+  min-height: min(440px, 100vh);
+  grid-template-rows: auto 1fr auto;
+  gap: 14px;
+  padding: 17px;
+}
+
+.popup-brand { display: flex; align-items: center; gap: 11px; margin: 0 0 15px; }
+.popup-brand h1 { margin: 0; font-size: 23px; font-weight: 750; letter-spacing: -.03em; }
+.popup-brand p { margin: 0; color: var(--muted); font-size: 12px; }
+
+.popup-tabs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 3px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: #eaf1fa;
+  padding: 4px;
+}
+
+#options-body .popup-tabs button {
+  min-width: 0;
+  min-height: 38px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+  padding: 3px;
+}
+#options-body .popup-tabs button:hover { color: var(--accent); background: #f5f8fd; }
+#options-body .popup-tabs button[aria-selected="true"] {
+  background: white;
+  border-color: #d4dfee;
+  color: var(--accent);
+  box-shadow: 0 1px 3px #24497f1c;
+}
+
+#options-body :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#options-body main { min-width: 0; padding: 0; }
+#options-body .popup-panel {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 4px 14px #223e6d09;
+  padding: 18px;
+}
+#options-body .popup-panel[hidden] { display: none; }
+#options-body .popup-panel h2 { font-size: 19px; font-weight: 720; letter-spacing: -.02em; }
+#options-body .popup-panel p { color: var(--muted); }
+#options-body .popup-panel a { color: var(--accent); }
+#options-body .popup-panel .btn-primary { background: var(--accent); border-color: var(--accent); color: white; }
+#options-body .popup-panel .btn-primary:hover { background: #1e4083; border-color: #1e4083; }
+#options-body #nav-recap #search-container { padding: 0; }
+#options-body #nav-recap #more-search-buttons { justify-content: flex-start; flex-wrap: wrap; gap: 14px; padding: 15px 0 0; }
+#options-body #nav-recap #more-search-buttons a { margin: 0; background: #edf3fc; border-color: var(--line); color: var(--accent); }
+#options-body #nav-settings fieldset { padding: 0; margin: 0; }
+#options-body #nav-settings fieldset + fieldset { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+#options-body #nav-settings legend { font-size: 17px; font-weight: 700; margin-bottom: 7px; }
+
+#options-body footer { grid-template-columns: 1fr auto 1fr; gap: 5px; padding-top: 4px; }
+#options-body #version { color: var(--muted); }
+#options-body #badges { display: flex; gap: 6px; }
+#options-body .popup-social {
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: white;
+  color: var(--ink);
+}
+#options-body .popup-social:hover { color: var(--accent); background: #edf3fc; }
+.popup-social svg { width: 14px; height: 14px; }
+
+@media (max-width: 380px) {
+  #options-body #container { padding: 11px; }
+  #options-body .popup-panel { padding: 12px; }
+  #options-body .popup-tabs button { font-size: 12px; }
+}

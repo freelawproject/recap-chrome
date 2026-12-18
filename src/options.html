@@ -2,15 +2,17 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"/>
-  <title>RECAP Options</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RECAP</title>
   <link rel="stylesheet" href="assets/css/font-awesome.css">
   <link rel="stylesheet" href="assets/css/style.css">
   <link href="assets/css/bootstrap.min.css" rel="stylesheet">
+  <link href="assets/css/popup.css" rel="stylesheet">
 </head>
 
 <body id="options-body">
   <div id="container" class="regular-grid">
-    <!-- Main Tab Content + Donation plea -->
+
     <header>
       <div class="d-flex flex-column">
         <div id="header-banner" hidden class="info-banner">
@@ -25,7 +27,7 @@
               </div>
             </div>
             <p id="info-banner-message">
-              <b>RECAP is using Manifest Version 3 now</b>. Enjoy improved features and performance.
+              <b>RECAP is using Manifest Version 3 now</b>. Enjoy improved features and performance.</p>
             <div id="dismiss-banner" class="d-flex align-items-start justify-content-end">
               <button type="button" class="close" aria-label="Close">
                 <span aria-hidden="true">&times;</span>
@@ -39,42 +41,36 @@
             </a>
           </div>
         </div>
-        <div>
-          <nav>
-            <div class="nav nav-tabs" id="nav-recap-tab" role="tablist">
-              <a id="nav-recap-tab" class="col-sm text-center nav-item nav-link active" data-toggle="tab" role="tab"
-                href="#nav-recap" aria-controls="nav-recap" aria-selected="true">
-                RECAP Archive
-              </a>
-              <a id="nav-settings-tab" class="col-sm text-center nav-item nav-link" data-toggle="tab" role="tab"
-                href="#nav-settings" aria-controls="nav-settings" aria-selected="false">
-                Settings
-              </a>
-              <a id="nav-donate-tab" class="col-sm text-center nav-item nav-link" data-toggle="tab" role="tab"
-                href="#nav-donate" aria-controls="nav-donate" aria-selected="false">
-                Donate
-              </a>
-            </div>
-          </nav>
+        <div class="popup-brand">
+          <img src="assets/images/icon-48.png" alt="" width="40" height="40">
+          <div>
+            <h1>RECAP</h1>
+            <p>Public court records by Free Law Project</p>
+          </div>
         </div>
+        <nav class="popup-tabs" role="tablist" aria-label="RECAP">
+          <button type="button" id="nav-recap-tab" role="tab" aria-controls="nav-recap" aria-selected="true">Archive</button>
+          <button type="button" id="nav-settings-tab" role="tab" aria-controls="nav-settings" aria-selected="false" tabindex="-1">Settings</button>
+          <button type="button" id="nav-donate-tab" role="tab" aria-controls="nav-donate" aria-selected="false" tabindex="-1">Donate</button>
+        </nav>
       </div>
-      <!-- Navigation Tabs -->
     </header>
 
     <main>
-      <div class="tab-content" id="nav-recap-tabContent">
+      <div class="popup-content">
 
         <!-- The Search Tab -->
-        <div id="nav-recap" class="tab-pane fade show active" role="tabpanel" aria-labelledby="nav-recap-tab">
+        <div id="nav-recap" class="popup-panel" role="tabpanel" tabindex="0" aria-labelledby="nav-recap-tab">
 
-          <h4 class="text-center">Search millions of PACER<br />documents and dockets.</h4>
+          <h2>Search the RECAP Archive</h2>
+          <p>Find federal court documents and dockets.</p>
 
           <form action="https://www.courtlistener.com/?type=r" method="get" target="_blank" id="search-form"
-            class="form-inline" role="form">
+            role="search">
             <input type="hidden" name="type" value="r" />
             <div id="search-container" class="text-center">
               <div class="input-group input-group-lg">
-                <input id="id_q" class="form-control" value="" name="q" autocomplete="off" type="text">
+                <input id="id_q" placeholder="Case name, docket number, or keyword" aria-label="Search the RECAP Archive" class="form-control" value="" name="q" autocomplete="off" type="text">
                 <div class="input-group-append">
                   <button type="submit" class="btn btn-primary" name="search" id="search-button">
                     <i class="fa fa-search"></i>&nbsp;Search
@@ -94,7 +90,7 @@
         </div>
 
         <!-- The Settings Tab -->
-        <div id="nav-settings" class="tab-pane fade" role="tabpanel" aria-labelledby="nav-settings-tab">
+        <div id="nav-settings" class="popup-panel" role="tabpanel" tabindex="0" hidden aria-labelledby="nav-settings-tab">
 
           <fieldset>
             <legend>Notifications and popups</legend>
@@ -147,7 +143,7 @@
           </fieldset>
         </div>
 
-        <div id="nav-donate" class="tab-pane fade" role="tabpanel" aria-labelledby="nav-settings-tab">
+        <div id="nav-donate" class="popup-panel" role="tabpanel" tabindex="0" hidden aria-labelledby="nav-donate-tab">
           <div class="container">
             <div class="row">
               <div class="col-xs-12">
@@ -159,7 +155,7 @@
                   <a target="_blank" rel="noopener" href="https://free.law/recap/">RECAP</a> are run by
                   <a target="_blank" rel="noopener" href="https://free.law/">Free Law Project</a>, a U.S. 501(c)(3)
                   non-profit,
-                  tax id #46-3342480.
+                  Tax ID #46-3342480.
                 </p>
 
                 <div class="d-flex justify-content-around mt-2 mb-4">
@@ -213,13 +209,14 @@
       <div id="version" class="text-center gray"></div>
 
       <div id="badges" class="text-center">
-        <a href="https://twitter.com/freelawproject" class="fa-stack fa-lg" target="_blank" rel="noopener">
-          <i class="fa fa-circle fa-stack-2x gray"></i>
-          <i class="fa fa-twitter fa-stack-1x fa-inverse"></i>
+        <a href="https://x.com/freelawproject" class="popup-social" target="_blank" rel="noopener"
+          aria-label="Free Law Project on X" title="Free Law Project on X">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+            <path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.64 7.584H.47l8.6-9.835L0 1.154h7.594l5.243 6.932 6.064-6.933Zm-1.29 19.493h2.039L6.488 3.238H4.3l13.31 17.408Z"/>
+          </svg>
         </a>
-        <a href="https://donate.free.law/np/clients/freelawproject/subscribe.jsp?subscription=9" class="fa-stack fa-lg" target="_blank" rel="noopener">
-          <i class="fa fa-circle fa-stack-2x gray"></i>
-          <i class="fa fa-newspaper-o fa-stack-1x fa-inverse"></i>
+        <a href="https://donate.free.law/np/clients/freelawproject/subscribe.jsp?subscription=9" class="popup-social" target="_blank" rel="noopener" aria-label="Free Law Project newsletter" title="Free Law Project newsletter">
+          <i class="fa fa-newspaper-o" aria-hidden="true"></i>
         </a>
       </div>
 
@@ -228,7 +225,6 @@
 
   <script src="pacer.js"></script>
   <script type="module" src="options.js"></script>
-  <script type="module" src="utils/toolbar_button.js"></script>
   <script src="assets/js/jquery.js"></script>
   <script src="assets/js/bootstrap.bundle.js"></script>
 </body>

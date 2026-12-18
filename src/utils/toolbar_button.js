@@ -18,6 +18,7 @@ import {
   areTransactionReceiptsDisabled,
   getCourtFromUrl,
   isACMSWebsite,
+  readPacerReceiptPreference,
 } from './url_and_cookie_helpers.js';
 
 export function getTabById(tabId, cb) {
@@ -84,27 +85,21 @@ export function updateToolbarButton(tab) {
       } else {
         // It's a valid PACER URL. Therefore either show the nice blue icon or
         // show the blue icon with a warning, if receipts are disabled.
-        chrome.cookies.get(
-          {
-            url: tab.url,
-            name: 'PacerPref',
-          },
-          function (pref_cookie) {
-            if (areTransactionReceiptsDisabled(pref_cookie)) {
-              // Receipts are disabled. Show the warning.
-              setTitleIcon('Receipts are disabled in your PACER settings', {
-                19: 'assets/images/warning-19.png',
-                38: 'assets/images/warning-38.png',
-              });
-            } else {
-              // At PACER, and things look good!
-              setTitleIcon('Logged in to PACER. RECAP is active.', {
-                19: 'assets/images/icon-19.png',
-                38: 'assets/images/icon-38.png',
-              });
-            }
+        readPacerReceiptPreference(tab.url, (pref_cookie) => {
+          if (areTransactionReceiptsDisabled(pref_cookie)) {
+            // Receipts are disabled. Show the warning.
+            setTitleIcon('Receipts are disabled in your PACER settings', {
+              19: 'assets/images/warning-19.png',
+              38: 'assets/images/warning-38.png',
+            });
+          } else {
+            // At PACER, and things look good!
+            setTitleIcon('Logged in to PACER. RECAP is active.', {
+              19: 'assets/images/icon-19.png',
+              38: 'assets/images/icon-38.png',
+            });
           }
-        );
+        });
       }
     }
   });
