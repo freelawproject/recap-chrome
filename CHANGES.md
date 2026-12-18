@@ -16,6 +16,18 @@ Fixes:
 For developers:
  - Nothing yet
 
+### 2.8.10 (2026-12-16)
+
+Features:
+ - Support the Alien Terrorist Removal Court's new CM/ECF site at ecf.atrc.uscourts.gov, including lawyer-style filenames for its documents.
+ - After updating, RECAP opens the year-end fundraising page in a new tab once, through December 31. To avoid interrupting calls and videos, if a browser tab is playing sound at that moment, it waits until the user next switches tabs with no sound playing.
+
+Changes:
+ - Replace the X/Twitter link in the extension popup with links to Free Law Project on Bluesky and LinkedIn.
+
+For developers:
+ - Replace the version-pinned `showNotificationTab` with a dated campaign in `src/utils/fundraiser.js`. To run a new campaign, update its `id`, `url` and `end`.
+
 ### 2.8.9 (2026-08-04)
 
 Fixes:

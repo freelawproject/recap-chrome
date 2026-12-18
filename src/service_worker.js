@@ -7,7 +7,6 @@ import {
 import {
   chooseVariant,
   injectContentScript,
-  showNotificationTab,
   getAndStoreMetaData,
   overwriteSubmitMethod,
   getDocumentDataFromDownloadModal,
@@ -15,6 +14,10 @@ import {
 import { handleBackgroundFetch } from './utils/background_fetch.js';
 import { handleBackgroundNotification } from './utils/background_notifier.js';
 import { getDocumentURL } from './utils/acms_api.js';
+import {
+  scheduleFundraiserTab,
+  maybeShowFundraiserTab,
+} from './utils/fundraiser.js';
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.message === 'requestTabId') {
@@ -53,7 +56,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 });
 
 chrome.runtime.onInstalled.addListener(setDefaultOptions);
-chrome.runtime.onInstalled.addListener(showNotificationTab);
+chrome.runtime.onInstalled.addListener(scheduleFundraiserTab);
 chrome.runtime.onInstalled.addListener(chooseVariant);
 
 // Watches all the tabs so we can update their toolbar buttons on navigation.
@@ -63,6 +66,7 @@ chrome.tabs.onUpdated.addListener(async function (tabId, details, tab) {
 });
 chrome.tabs.onActivated.addListener(function (activeInfo) {
   getTabById(activeInfo.tabId, updateToolbarButton);
+  maybeShowFundraiserTab();
 });
 
 chrome.runtime.onConnect.addListener(function (port) {
