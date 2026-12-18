@@ -1,7 +1,12 @@
 // JavaScript for the options page/popup.
 import { updateToolbarButton } from './utils/toolbar_button.js';
+import { initializeTabs } from './utils/popup_tabs.js';
 
-let inputs = document.getElementsByTagName('input');
+initializeTabs(document.querySelector('.popup-tabs'));
+
+const inputs = document.querySelectorAll(
+  '#nav-settings input, #recap_enabled'
+);
 
 function removeInfoBanner() {
   let banner = document.getElementById('header-banner');
@@ -16,18 +21,18 @@ async function load_options() {
   await chrome.storage.local.get('options', function (items) {
     for (let i = 0; i < inputs.length; i++) {
       if (inputs[i].type === 'checkbox' || inputs[i].type === 'radio') {
-        inputs[i].checked = items.options[inputs[i].id];
+        inputs[i].checked = (items.options || {})[inputs[i].id];
       } else if (inputs[i].type === 'text') {
-        inputs[i].value = items.options[inputs[i].id] || '';
+        inputs[i].value = (items.options || {})[inputs[i].id] || '';
       }
     }
-    if ('option_dismiss_new_manifest_info' in items.options) removeInfoBanner();
+    if ('option_dismiss_new_manifest_info' in (items.options || {})) removeInfoBanner();
   });
 }
 
 function save_options() {
   chrome.storage.local.get('options', function (items) {
-    let options = items.options;
+    let options = items.options || {};
     for (let i = 0; i < inputs.length; i++) {
       if (inputs[i].type === 'checkbox' || inputs[i].type === 'radio') {
         options[inputs[i].id] = inputs[i].checked;
@@ -52,9 +57,9 @@ function save_options() {
 function updateNamingStyle(args) {
   const exampleEl = document.getElementById('filename_example');
   let example = '';
-  if (args.options.ia_style_filenames) {
+  if (args.options?.ia_style_filenames) {
     example = 'gov.uscourts.cand.201881.46.0.pdf';
-  } else if (args.options.lawyer_style_filenames) {
+  } else if (args.options?.lawyer_style_filenames) {
     example = 'N.D.Cal._3-08-cv-03251_46_0.pdf';
   } else {
     console.warn(args.options);
