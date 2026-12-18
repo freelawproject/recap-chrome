@@ -5,6 +5,10 @@
   --muted: #4a5e77;
   --line: #dce5f1;
   --accent: #2752a3;
+  /* CourtListener's primary-600, primary-700, and primary-800. */
+  --courtlistener-red: #b5362d;
+  --courtlistener-red-hover: #9b2e27;
+  --courtlistener-red-active: #832720;
   width: 580px;
   max-width: 100%;
   height: auto;
@@ -71,8 +75,26 @@
 #options-body .popup-panel h2 { font-size: 19px; font-weight: 720; letter-spacing: -.02em; }
 #options-body .popup-panel p { color: var(--muted); }
 #options-body .popup-panel a { color: var(--accent); }
-#options-body .popup-panel .btn-primary { background: var(--accent); border-color: var(--accent); color: white; }
-#options-body .popup-panel .btn-primary:hover { background: #1e4083; border-color: #1e4083; }
+#options-body #search-button,
+#options-body #nav-donate .btn-primary {
+  background-color: var(--courtlistener-red);
+  border-color: var(--courtlistener-red);
+  color: white;
+}
+#options-body #search-button:hover,
+#options-body #nav-donate .btn-primary:hover {
+  background-color: var(--courtlistener-red-hover);
+  border-color: var(--courtlistener-red-hover);
+}
+#options-body #search-button:active,
+#options-body #nav-donate .btn-primary:active {
+  background-color: var(--courtlistener-red-active);
+  border-color: var(--courtlistener-red-active);
+}
+#options-body #recap_enabled:checked + .custom-control-label::before {
+  background-color: var(--courtlistener-red);
+  border-color: var(--courtlistener-red);
+}
 #options-body #nav-recap #search-container { padding: 0; }
 #options-body #nav-recap #more-search-buttons { justify-content: flex-start; flex-wrap: wrap; gap: 14px; padding: 15px 0 0; }
 #options-body #nav-recap #more-search-buttons a { margin: 0; background: #edf3fc; border-color: var(--line); color: var(--accent); }
