@@ -35,16 +35,3 @@ export function getCourtFromUrl(url) {
 
   return null;
 }
-
-// PacerPref is only relevant on web PACER/CM/ECF pages, not ACMS or browser tabs.
-export function readPacerReceiptPreference(url, callback) {
-  if (!/^https?:\/\//i.test(url || '') || !getCourtFromUrl(url) || isACMSWebsite(url)) {
-    callback(null);
-    return;
-  }
-
-  chrome.cookies.get({ url, name: 'PacerPref' }, (cookie) => {
-    // A supported host can still have its permission withheld.
-    callback(chrome.runtime.lastError ? null : cookie);
-  });
-}
