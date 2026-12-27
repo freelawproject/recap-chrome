@@ -11,7 +11,7 @@ Changes:
  - None yet
 
 Fixes:
- - Read case numbers from submit as well as button inputs on document pages ([#430](https://github.com/freelawproject/recap/issues/430), [#435](https://github.com/freelawproject/recap-chrome/pull/435))
+ - None yet
 
 For developers:
  - Nothing yet
