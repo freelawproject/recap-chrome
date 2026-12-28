@@ -246,7 +246,7 @@ describe('The PACER module', function () {
         let main_div = InputContainer();
         main_div.appendChild(InputWithValue('Download All', 'button'));
         document.body.appendChild(main_div);
-        document.getElementById = jasmine.createSpy('getElementById').and.callFake((id) => {
+        spyOn(document, 'getElementById').and.callFake((id) => {
           if (id != 'cmecfMainContent') {
             return null;
           }
@@ -273,7 +273,7 @@ describe('The PACER module', function () {
         main_div.appendChild(InputWithValue('View Selected', 'button'));
         main_div.appendChild(InputWithValue('Download Selected', 'button'));
         document.body.appendChild(main_div);
-        document.getElementById = jasmine.createSpy('getElementById').and.callFake((id) => {
+        spyOn(document, 'getElementById').and.callFake((id) => {
           if (id != 'cmecfMainContent') {
             return null;
           }
@@ -300,7 +300,7 @@ describe('The PACER module', function () {
         main_div.innerHTML =
           'You must view each document individually because the combined PDF would be over the 50 MB size limit.';
         document.body.appendChild(main_div);
-        document.getElementById = jasmine.createSpy('getElementById').and.callFake((id) => {
+        spyOn(document, 'getElementById').and.callFake((id) => {
           if (id != 'cmecfMainContent') {
             return null;
           }
@@ -327,7 +327,7 @@ describe('The PACER module', function () {
         main_div.appendChild(InputWithValue('View files'));
         main_div.appendChild(InputWithValue('View all'));
         document.body.appendChild(main_div);
-        document.getElementById = jasmine.createSpy('getElementById').and.callFake((id) => {
+        spyOn(document, 'getElementById').and.callFake((id) => {
           if (id != 'cmecfMainContent') {
             return null;
           }
@@ -348,7 +348,7 @@ describe('The PACER module', function () {
       beforeEach(function () {
         let main_div = InputContainer();
         main_div.appendChild(document.createElement('div'));
-        document.getElementById = jasmine.createSpy('getElementById').and.callFake((id) => {
+        spyOn(document, 'getElementById').and.callFake((id) => {
           if (id != 'cmecfMainContent') {
             return null;
           }
@@ -671,13 +671,9 @@ describe('The PACER module', function () {
         table.appendChild(tbody);
         main_div.appendChild(table);
         document.body.appendChild(main_div);
-        document.querySelector = jasmine.createSpy('querySelector').and.callFake(() => {
+        spyOn(document, 'querySelector').and.callFake(() => {
           return table;
         });
-      });
-
-      afterEach(function () {
-        document.querySelector = jasmine.createSpy('querySelector').and.callThrough();
       });
 
       it('returns the case id', function () {
@@ -691,13 +687,9 @@ describe('The PACER module', function () {
         let table = document.createElement('table');
         main_div.appendChild(table);
         document.body.appendChild(main_div);
-        document.querySelector = jasmine.createSpy('querySelector').and.callFake(() => {
+        spyOn(document, 'querySelector').and.callFake(() => {
           return table;
         });
-      });
-
-      afterEach(function () {
-        document.querySelector = jasmine.createSpy('querySelector').and.callThrough();
       });
 
       it('returns null', function () {

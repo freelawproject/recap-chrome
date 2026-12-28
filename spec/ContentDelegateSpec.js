@@ -274,13 +274,6 @@ describe('The ContentDelegate class', function () {
       document.body.appendChild(dateToField);
 
       document.body.appendChild(form);
-      document.querySelector = jasmine
-        .createSpy('querySelector')
-        .and.callFake((id) =>
-          document.querySelectorAll(id).length
-            ? document.querySelectorAll(id)[0]
-            : null
-        );
     });
 
     afterEach(function () {
@@ -397,16 +390,6 @@ describe('The ContentDelegate class', function () {
             },
           },
         };
-        document.querySelector = jasmine
-          .createSpy('querySelector')
-          .and.callFake((id) =>
-            document.querySelectorAll(id).length
-              ? document.querySelectorAll(id)[0]
-              : null
-          );
-        document.getElementById = jasmine
-          .createSpy('getElementById')
-          .and.callFake((id) => document.querySelectorAll(`#${id}`)[0]);
       });
 
       it('has no effect when recap_enabled option is false', async function () {
@@ -441,16 +424,6 @@ describe('The ContentDelegate class', function () {
             },
           },
         };
-        document.querySelector = jasmine
-          .createSpy('querySelector')
-          .and.callFake((id) =>
-            document.querySelectorAll(id).length
-              ? document.querySelectorAll(id)[0]
-              : null
-          );
-        document.getElementById = jasmine
-          .createSpy('getElementById')
-          .and.callFake((id) => document.querySelectorAll(`#${id}`)[0]);
       });
 
       describe('has no effect', function () {
@@ -880,8 +853,7 @@ describe('The ContentDelegate class', function () {
         input.value = 'Download All';
         form.appendChild(input);
         mainContainer.appendChild(form);
-        document.getElementById = jasmine
-          .createSpy('getElementById')
+        spyOn(document, 'getElementById')
           .and.callFake((id) =>
             id != 'cmecfMainContent' ? null : mainContainer
           );
@@ -922,11 +894,6 @@ describe('The ContentDelegate class', function () {
             },
           },
         };
-        document.getElementById = jasmine
-          .createSpy('getElementById')
-          .and.callFake((id) => {
-            return document.querySelectorAll(`#${id}`)[0];
-          });
       });
 
       afterEach(function () {
@@ -1267,11 +1234,6 @@ describe('The ContentDelegate class', function () {
         tr_image.appendChild(td_image);
         table.appendChild(tr_image);
         document.body.appendChild(table);
-        document.getElementById = jasmine
-          .createSpy('getElementById')
-          .and.callFake((id) => {
-            return document.querySelectorAll(`#${id}`)[0];
-          });
       });
 
       afterEach(function () {
@@ -1377,11 +1339,6 @@ describe('The ContentDelegate class', function () {
           },
         },
       };
-      document.getElementById = jasmine
-        .createSpy('getElementById')
-        .and.callFake((id) => {
-          return document.querySelectorAll(`#${id}`)[0];
-        });
       dispatchBackgroundFetch = jasmine
         .createSpy()
         .and.callFake(fakeBackgroundFetch);

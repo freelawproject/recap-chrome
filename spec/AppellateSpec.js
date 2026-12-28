@@ -107,13 +107,6 @@ describe('The Appellate module', function () {
         input.setAttribute('name', 'servlet');
         input.setAttribute('value', 'CaseSelectionTable.jsp');
         document.body.appendChild(input);
-        document.querySelector = jasmine
-          .createSpy('querySelector')
-          .and.callFake((query) => {
-            return document.querySelectorAll(query).length
-              ? document.querySelectorAll(query)[0]
-              : null;
-          });
       });
 
       it('returns the servlet parameter', function () {
@@ -140,13 +133,6 @@ describe('The Appellate module', function () {
         input.setAttribute('name', 'caseId');
         input.setAttribute('value', '318457');
         document.body.appendChild(input);
-        document.querySelector = jasmine
-          .createSpy('querySelector')
-          .and.callFake((query) => {
-            return document.querySelectorAll(query).length
-              ? document.querySelectorAll(query)[0]
-              : null;
-          });
       });
 
       it('returns the caseId value', async function () {
@@ -182,15 +168,6 @@ describe('The Appellate module', function () {
   });
 
   describe('isAttachmentPage', function () {
-    beforeEach(() => {
-      document.querySelector = jasmine
-        .createSpy('querySelector')
-        .and.callFake((query) => {
-          return document.querySelectorAll(query).length
-            ? document.querySelectorAll(query)[0]
-            : null;
-        });
-    });
 
     describe('for pages with matching format', function () {
       beforeEach(function () {
@@ -310,11 +287,6 @@ describe('The Appellate module', function () {
   });
 
   describe('getCaseIdFromCaseSelection', function () {
-    beforeEach(function () {
-      document.getElementById = jasmine
-        .createSpy('getElementById')
-        .and.callFake((id) => document.querySelectorAll(`#${id}`)[0]);
-    });
 
     describe('for documents which have non-matching format', function () {
       it('returns undefined', function () {
