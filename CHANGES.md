@@ -8,10 +8,10 @@ Features:
  - None yet
 
 Changes:
- - None yet
+ - Redesign the extension popup with adaptive sizing to improve readability and prevent unnecessary internal scrolling.
 
 Fixes:
- - None yet
+ - Prevent the popup from crashing when settings have not yet been initialized.
 
 For developers:
  - Nothing yet
