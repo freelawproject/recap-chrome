@@ -745,7 +745,7 @@ ContentDelegate.prototype.onDownloadAllSubmit = async function (event) {
   const spinner = createRecapSpinner(false);
 
   let spanText = document.createElement('span');
-  spanText.style.fontFamily = 'helvetica,arial,serif';
+  spanText.classList.add('recap-download-status');
   spanText.style.fontSize = '13px';
   spanText.style.padding = '0px 10px';
   spanText.innerHTML = `Download in progress for file ${filename}`;
