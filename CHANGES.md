@@ -8,7 +8,7 @@ Features:
  - None yet
 
 Changes:
- - None yet
+ - Use CourtListener’s font families throughout the RECAP extension ([439](https://github.com/freelawproject/recap-chrome/pull/439))
 
 Fixes:
  - None yet
