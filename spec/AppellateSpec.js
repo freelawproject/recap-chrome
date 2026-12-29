@@ -16,10 +16,16 @@ describe('The Appellate module', function () {
       expect(receipts.map(r => r.id)).toEqual(['009031927529', '009031956734']);
     });
 
+    it('counts flagged and unflagged links to the same document once', function () {
+      const duplicate = { ...storage, docsToCases: { ...storage.docsToCases, '009031956734': '290338' } };
+      const receipts = APPELLATE.getCombinedReceipts(tables, ids, '290338', duplicate);
+      expect(receipts.map(r => r.id)).toEqual(['009031927529', '009031956734']);
+    });
+
     it('rejects missing, ambiguous and cross-case IDs', function () {
       expect(APPELLATE.getCombinedReceipts(tables, ids, '290338', {})).toBeUndefined();
       expect(APPELLATE.getCombinedReceipts(tables, ids, '318547', storage)).toBeUndefined();
-      const ambiguous = { ...storage, docsToCases: { ...storage.docsToCases, '009031956734': '290338' } };
+      const ambiguous = { ...storage, docsToCases: { ...storage.docsToCases, '010031956734': '290338' } };
       expect(APPELLATE.getCombinedReceipts(tables, ids, '290338', ambiguous)).toBeUndefined();
     });
   });

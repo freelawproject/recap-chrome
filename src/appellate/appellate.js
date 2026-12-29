@@ -1244,14 +1244,22 @@ AppellateDelegate.prototype.handleCombinedReceipts = async function (tables, ids
   }
   const notice = document.createElement('p');
   notice.className = 'recap-banner';
+  notice.style.margin = '1em auto';
+  notice.style.textAlign = 'center';
+  notice.textContent = 'RECAP will check the PDF headers and upload each verified document separately.';
+  const warning = combinedPdfWarning();
+  warning.querySelector('p').innerHTML =
+    'These documents <b>will not be uploaded</b> to the RECAP Archive because ' +
+    'RECAP needs the PDF headers to identify each document. Check <b>Show PDF Header</b> ' +
+    'to enable uploads.';
   const updateNotice = () => {
-    notice.textContent = header && !header.checked
-      ? 'Enable Show PDF Header to upload individual documents to RECAP.'
-      : 'RECAP will check the PDF headers and upload each verified document separately.';
+    const headersDisabled = header && !header.checked;
+    notice.hidden = !!headersDisabled;
+    warning.style.display = headersDisabled ? 'flex' : 'none';
   };
   header?.addEventListener('change', updateNotice);
   updateNotice();
-  document.body.appendChild(notice);
+  document.body.append(notice, warning);
   let submitted = false;
   const retrieve = async () => {
     if (submitted) return;

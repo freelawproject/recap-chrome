@@ -310,10 +310,12 @@ let APPELLATE = {
   getCombinedReceipts: function (tables, ids, caseId, storage) {
     if (!caseId || !storage?.docsToCases || ids.length !== tables.length ||
         new Set(ids).size !== ids.length || !ids.every(id => /^\d{7,}$/.test(id))) return;
-    const candidates = Object.keys(storage.docsToCases).filter(id =>
-      storage.docsToCases[id] === caseId && /^\d{11,12}$/.test(id) &&
-      ids.some(part => id.endsWith(part))
-    );
+    // ShowDoc can name the same document as an attachment link with the
+    // receipt flag cleared. Count each canonical document ID only once.
+    const candidates = [...new Set(Object.keys(storage.docsToCases)
+      .filter(id => storage.docsToCases[id] === caseId && /^\d{11,12}$/.test(id))
+      .map(id => PACER.cleanPacerDocId(id))
+      .filter(id => ids.some(part => id.endsWith(part))))];
     if (candidates.length !== ids.length ||
         ids.some(part => candidates.filter(id => id.endsWith(part)).length !== 1)) return;
     const receipts = [];
@@ -324,12 +326,11 @@ let APPELLATE = {
       const match = /^Case:\s*([^,\s]+),\s*Document:\s*(\d+)(?:-(\d+))?$/.exec(criteria);
       if (!match) return;
       const [, docket, documentNumber, attachment = '0'] = match;
-      const matches = candidates.filter(id => {
-        const fullId = PACER.cleanPacerDocId(id);
-        return String(storage.docsToAttachmentNumbers?.[fullId] || '0') === attachment;
-      });
+      const matches = candidates.filter(id =>
+        String(storage.docsToAttachmentNumbers?.[id] || '0') === attachment
+      );
       if (matches.length !== 1) return;
-      const id = PACER.cleanPacerDocId(matches[0]);
+      const id = matches[0];
       if (receipts.some(r => r.id === id || r.attachment === attachment || r.docket !== docket ||
           r.documentNumber !== documentNumber)) return;
       receipts.push({ docket, documentNumber, attachment, id,
