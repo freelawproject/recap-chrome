@@ -1,4 +1,8 @@
 /* Loaded only by the extension popup, not by PACER content pages. */
+#options-body .fa {
+  font-family: 'FontAwesome' !important;
+}
+
 #options-body {
   color-scheme: light;
   --ink: #172844;
