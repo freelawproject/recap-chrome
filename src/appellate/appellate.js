@@ -1198,6 +1198,9 @@ AppellateDelegate.prototype.handleCombinedPdfPageView = async function () {
   const tables = [...document.querySelectorAll('table')].filter(table =>
     table.textContent.includes('Transaction Receipt') && !table.querySelector('table')
   );
+  // In appellate courts, we don't rely on an exclusion list like lower courts.
+  // Instead, we extract document IDs from the URL parameters (`dls` attribute).
+  // These IDs represent the files included on the current page.
   const ids = (this.queryParameters.get('dls') || '').split(/,|%2c/i);
   if (tables.length > 1 || ids.length > 1 || transactionReceiptTables.length > 1) {
     return this.handleCombinedReceipts(tables, ids);
