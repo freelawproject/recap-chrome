@@ -93,15 +93,6 @@ describe('The ContentDelegate class', () => {
     describe('handleZipFilePageView', () => {
       cd = zipFileContentDelegate;
 
-      beforeEach(() => {
-        document.querySelector = jasmine
-          .createSpy('querySelector')
-          .and.callFake((id) =>
-            document.querySelectorAll(id).length
-              ? document.querySelectorAll(id)[0]
-              : null
-          );
-      });
 
       describe('it is not a downloadAllDocumentsPage', () => {
         it('should do nothing', () => {
@@ -206,9 +197,6 @@ describe('The ContentDelegate class', () => {
           .and.callFake(fakeBackgroundFetch);
         dispatchBackgroundNotifier = jasmine.createSpy();
         spyOn(history, 'pushState').and.callFake((...args) => {});
-        document.getElementById = jasmine
-          .createSpy('getElementById')
-          .and.callFake((id) => document.querySelectorAll(`#${id}`)[0]);
 
         mainContainer = document.createElement('div');
         mainContainer.id = 'cmecfMainContent';

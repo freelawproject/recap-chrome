@@ -14,7 +14,7 @@ Fixes:
  - None yet
 
 For developers:
- - Nothing yet
+ - Isolate DOM mocks in tests to prevent failures when specs run in a different order ([437](https://github.com/freelawproject/recap-chrome/pull/437))
 
 ### 2.8.10 (2026-12-16)
 
