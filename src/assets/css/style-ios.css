@@ -14,6 +14,8 @@
 
 */
 
+@import url('./typography.css');
+
 /*
   CSS to use font files from the assets folder
 */
@@ -105,7 +107,6 @@
 }
 
 #options-body #version {
-  font-family: helvetica, arial, serif;
   font-size: 10px;
 }
 
@@ -199,7 +200,6 @@ footer #version {
 }
 
 .recap-email-banner-full{
-  font-family: helvetica, arial, serif;
   font-size: 13px;
   background: #fff;
   padding: 6px;
@@ -210,7 +210,6 @@ footer #version {
 .recap-banner,
 .recap-popup,
 .recap-email-banner {
-  font-family: helvetica, arial, serif;
   font-size: 13px;
   background: #fff;
   padding: 6px;
@@ -264,7 +263,6 @@ footer #version {
 }
 /* Gradient colours, shadow, and opacity imitate the Chrome PDF toolbar. */
 #recap-download {
-  font-family: helvetica, arial;
   font-size: 13px;
   position: absolute;
   padding: 16px 48px 48px 16px;
@@ -332,7 +330,6 @@ footer #version {
   padding: 6px 12px;
   font-size: 12px;
   line-height: 1.42857143;
-  font-family: Sans-Serif;
   border-radius: 4px;
   -webkit-user-select: none;
   -moz-user-select: none;
@@ -451,7 +448,6 @@ footer #version {
   color: #333333;
   white-space: nowrap;
   text-decoration: none;
-  font-family: Sans-Serif;
 }
 .dropdown-menu > li > a:hover,
 .dropdown-menu > li > a:focus {
@@ -503,7 +499,6 @@ footer #version {
   margin-left: 0.5rem;
   font-size: 0.75rem;
   white-space: nowrap;
-  font-family: "Helvetica Neue",Helvetica,Arial,sans-serif;
 }
 
 .recap-dropdown-divider {

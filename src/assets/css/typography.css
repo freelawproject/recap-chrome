@@ -1,0 +1,62 @@
+@font-face {
+  font-family: 'Inter';
+  src: url('../fonts/inter/Inter-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Inter';
+  src: url('../fonts/inter/Inter-SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Inter';
+  src: url('../fonts/inter/Inter-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Cooper Hewitt';
+  src: url('../fonts/cooper-hewitt/CooperHewitt-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'DM Mono';
+  src: url('../fonts/DM-mono/DMMono-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+
+/* Keep the extension's type styles scoped to its own controls on court pages. */
+#options-body,
+#options-body :is(input, button, select, textarea),
+.recap-banner,
+.recap-popup,
+.recap-email-banner,
+.recap-email-banner-full,
+.recap-login-banner,
+.recap-btn,
+.recap-bttn-for-filers,
+#recap-action-button .dropdown-menu a,
+#recap-download,
+#loading-message .recap-download-status,
+.banner-open-btn {
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+}
+
+#options-body :is(h1, h2, h4, legend),
+#action-button-dropdown-header {
+  font-family: 'Cooper Hewitt', system-ui, 'Segoe UI', Arial, sans-serif;
+  font-weight: 500;
+}
+
+#options-body :is(code, pre, kbd, samp) {
+  font-family: 'DM Mono', ui-monospace, Consolas, monospace;
+  font-weight: 500;
+}

@@ -98,6 +98,7 @@
         "*://ecf-train.*",
         "*://pacer.*"
       ],
+      "js": ["utils/load_typography.js"],
       "css": [
         "assets/css/style.css",
         "assets/css/font-awesome.css"
@@ -159,6 +160,7 @@
         "*://cafc.fedcourts.us/*",
         "*://cadc.fedcourts.us/*"
       ],
+      "js": ["utils/load_typography.js"],
       "css": [
         "assets/css/style.css",
         "assets/css/font-awesome.css"
@@ -187,6 +189,11 @@
     {
       "resources": [
         "assets/images/*.png",
+        "assets/css/typography.css",
+        "assets/fonts/inter/Inter-Regular.woff2",
+        "assets/fonts/inter/Inter-SemiBold.woff2",
+        "assets/fonts/inter/Inter-Bold.woff2",
+        "assets/fonts/cooper-hewitt/CooperHewitt-Medium.woff2",
         "assets/fonts/fontawesome-webfont.woff",
         "assets/fonts/fontawesome-webfont.woff2"
       ],
