@@ -1281,8 +1281,8 @@ AppellateDelegate.prototype.handleCombinedReceipts = async function (tables, ids
       const blobUrl = URL.createObjectURL(blob);
       const match = PACER.makeFullPageIFrame(blobUrl).match(/([^]*?)<iframe[^>]*src="(.*?)"([^]*)/);
       displayPDFOrSaveIt(options, `${receipts[0].docket}_Documents.pdf`, match, blob, blobUrl);
-      if (!includeHeader) return;
-      await this.uploadCombinedPdf(blob, caseId, receipts);
+      if (includeHeader) await this.uploadCombinedPdf(blob, caseId, receipts);
+      notice.remove();
     } catch (error) {
       console.warn('RECAP: Combined document processing failed', error);
       const message = 'RECAP could not verify or upload every document in this download.';
