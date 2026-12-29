@@ -8,10 +8,10 @@ Features:
  - None yet
 
 Changes:
- - None yet
+ - Redesign the extension popup with adaptive sizing to improve readability and prevent unnecessary internal scrolling ([436](https://github.com/freelawproject/recap-chrome/pull/436))
 
 Fixes:
- - None yet
+ - Prevent the popup from crashing when settings have not yet been initialized ([436](https://github.com/freelawproject/recap-chrome/pull/436))
 
 For developers:
  - Nothing yet
