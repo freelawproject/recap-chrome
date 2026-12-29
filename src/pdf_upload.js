@@ -9,10 +9,9 @@ function overwriteFormSubmitMethod() {
   );
 }
 
-const copyPDFDocumentPage = () => {
+const copyPDFDocumentPage = (originalForm = document.forms[0]) => {
   // Save a copy of the page, altered so that the "View Document"
   // button goes forward in the history instead of resubmitting the form.
-  let originalForm = document.forms[0];
   let originalSubmit = originalForm.getAttribute('onsubmit');
   originalForm.setAttribute('onsubmit', 'history.forward(); return false;');
   let previousPageHtml = document.documentElement.innerHTML;

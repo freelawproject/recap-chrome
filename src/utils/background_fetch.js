@@ -90,6 +90,22 @@ async function triggerFetchRequest(url, options, sender, sendResponse) {
     return true;
   }
 
+  // Each part of a combined download has its own temporary storage key.
+  const key = options.body.combinedKey;
+  if (key) {
+    delete options.body.combinedKey;
+    try {
+      if (!key.startsWith(`combined-${sender.tab.id}-`)) throw new Error('Invalid upload key');
+      const store = await chrome.storage.local.get(key);
+      const blob = await fetch(store[key]).then(res => res.blob());
+      const body = buildFormData({ ...options.body, filepath_local: blob });
+      await waitUntil(dispatchCallback(url, { ...options, body }));
+    } catch (error) {
+      sendResponse({ error: error.message });
+    }
+    return true;
+  }
+
   // This section handles scenarios where the request body contains a document
   // that needs to be retrieved from the Chrome extension's local storage
   // associated with the sender's tab ID.
