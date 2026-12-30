@@ -1,4 +1,21 @@
 describe('The Appellate module', function () {
+  it('ignores unrelated messages and removed or non-form targets', async () => {
+    const delegate = new AppellateDelegate(1, 'ca11', location.href, location.pathname);
+    const element = document.createElement('div');
+    element.id = 'recap-non-form';
+    document.body.appendChild(element);
+    spyOn(PACER, 'getCourtFromUrl').and.returnValue('ca11');
+    spyOn(window, 'fetch');
+    try {
+      for (const data of [null, {}, { id: 'removed-form' }, { id: element.id }]) {
+        await delegate.onDocumentViewSubmit({ source: window, origin: location.origin, data });
+      }
+      expect(window.fetch).not.toHaveBeenCalled();
+    } finally {
+      element.remove();
+    }
+  });
+
   const nonQueryStringUrl =
     'https://ecf.ca9.uscourts.gov/n/beam/servlet/TransportRoom';
   const caseSummaryPage =

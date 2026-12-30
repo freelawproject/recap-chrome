@@ -12,27 +12,32 @@ export function chooseVariant(details) {
   chrome.storage.local.set({ variant: variant });
 }
 
+// A navigation can replace the frame between the tab update and injection.
+async function injectIntoFrame(details, sendResponse) {
+  try {
+    const results = await chrome.scripting.executeScript(details);
+    sendResponse?.(results);
+  } catch (error) {
+    if (/Frame with ID \d+ was removed|No tab with id|No frame with id|The tab was closed/i.test(error.message)) {
+      console.debug('RECAP: Tab navigated away during injection.');
+    } else {
+      console.error('RECAP: Script injection failed', error);
+    }
+    sendResponse?.(null);
+  }
+}
+
 export function executeScripts(tabId, injectDetailsArray) {
-  // This method uses programmatic injection to load content scripts
-  // and waits until the helper finishes injecting a script before
-  // loading the succeeding one into the active tab.
+  // This method uses programmatic injection to load content scripts.
+  // Pass the files in their listed order in a single call to avoid
+  // overlapping asynchronous injections.
   //
-  // This helper uses the callback parameter of the executeScript and a
-  // recursive approach to define the sequence of operations that
-  // guarantees the files are loaded in the same order they are listed
-  // in the injectDetailsArray parameter.
-  //
-  // You can read more on this at:
-  //  https://github.com/freelawproject/recap-chrome/pull/340
-  let reversedList = injectDetailsArray.map(function (e) {
-    return e['file'];
+  // See https://github.com/freelawproject/recap-chrome/pull/340
+  // for the original ordering issue in Firefox.
+  return injectIntoFrame({
+    target: { tabId },
+    files: injectDetailsArray.map(details => details.file),
   });
-  chrome.scripting
-    .executeScript({
-      target: { tabId: tabId },
-      files: reversedList,
-    })
-    .then(() => console.log('injected script file'));
 }
 
 export async function injectContentScript(tabId, status, url) {
@@ -83,13 +88,11 @@ export function getAndStoreMetaData(req, sender, sendResponse) {
     );
     return true;
   };
-  chrome.scripting
-    .executeScript({
+  return injectIntoFrame({
       target: { tabId: sender.tab.id },
       func: getViewMetaData,
       world: executionWorld,
-    })
-    .then((injectionResults) => sendResponse(injectionResults));
+    }, sendResponse);
 }
 
 export function getDocumentDataFromDownloadModal(req, sender, sendResponse) {
@@ -134,13 +137,11 @@ export function getDocumentDataFromDownloadModal(req, sender, sendResponse) {
     }
     return true;
   };
-  chrome.scripting
-    .executeScript({
+  return injectIntoFrame({
       target: { tabId: sender.tab.id },
       func: getDocumentData,
       world: executionWorld,
-    })
-    .then((injectionResults) => sendResponse(injectionResults));
+    }, sendResponse);
 }
 
 export function overwriteSubmitMethod(req, sender, sendResponse) {
@@ -164,11 +165,9 @@ export function overwriteSubmitMethod(req, sender, sendResponse) {
     return true;
   };
 
-  chrome.scripting
-    .executeScript({
+  return injectIntoFrame({
       target: { tabId: sender.tab.id },
       func: _overwriteScript,
       world: executionWorld,
-    })
-    .then((injectionResults) => sendResponse(injectionResults));
+    }, sendResponse);
 }
