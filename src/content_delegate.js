@@ -183,6 +183,8 @@ ContentDelegate.prototype.findAndStorePacerDocIds = async function () {
     const main = links.find(link => PACER.getDocumentIdFromUrl(link.href) === this.pacer_doc_id);
     const number = main?.textContent.trim();
     const ids = {};
+    const pages = {};
+    const order = [];
     if (main && /^\d+$/.test(number)) {
       for (const link of links) {
         const id = PACER.getDocumentIdFromUrl(link.href);
@@ -192,7 +194,10 @@ ContentDelegate.prototype.findAndStorePacerDocIds = async function () {
           break;
         }
         ids[attachment] = id;
-        payload.districtMenu = { caseId: page_pacer_case_id, number, ids };
+        order.push(attachment);
+        const count = districtPageCount(link);
+        if (count) pages[attachment] = count;
+        payload.districtMenu = { caseId: page_pacer_case_id, number, ids, pages, order };
       }
     } else {
       payload.districtMenu = null;
@@ -897,6 +902,17 @@ ContentDelegate.prototype.handleZipFilePageView = function () {
   window.addEventListener('message', this.onDownloadAllSubmit.bind(this));
 };
 
+// Only read the page count in the link's row, excluding the selection total.
+const districtPageCount = link => {
+  const cell = link.closest('td, th');
+  const row = cell?.closest('tr');
+  if (!row) return;
+  const counts = [...row.cells].slice(cell.cellIndex + 1)
+    .map(item => /^([1-9]\d*)\s+pages?$/i.exec(item.textContent.trim()))
+    .filter(Boolean);
+  if (counts.length === 1) return Number(counts[0][1]);
+};
+
 // Match each receipt to a document link from this tab's attachment menu.
 const districtReceipts = (tables, menu, caseId) => {
   if (!menu || !caseId || menu.caseId !== caseId || tables.length < 2) return;
@@ -912,7 +928,13 @@ const districtReceipts = (tables, menu, caseId) => {
     const id = menu.ids[attachment];
     if (!id || receipts.some(r => r.id === id || r.docket !== docket)) return;
     const number = attachment === '0' ? documentNumber : documentNumber + '-' + attachment;
-    receipts.push({ id, docket, number, documentNumber, attachment });
+    const pageCount = menu.pages?.[attachment];
+    receipts.push({ id, docket, number, documentNumber, attachment, pageCount });
+  }
+  // Only use page ranges when the selected rows and receipts agree on order.
+  const selected = menu.order?.filter(attachment => receipts.some(r => r.attachment === attachment));
+  if (!receipts.every((r, i) => selected?.[i] === r.attachment && r.pageCount)) {
+    for (const receipt of receipts) delete receipt.pageCount;
   }
   return receipts;
 };

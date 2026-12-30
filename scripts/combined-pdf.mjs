@@ -36,6 +36,33 @@ async function readHeader(page, appellate) {
 
 export async function splitCombinedPdf(blob, court, receipts) {
   const bytes = await blob.arrayBuffer();
+  const appellate = /^ca(?:\d+|dc|fc)$/.test(court);
+  const source = await PDFDocument.load(bytes);
+  let groups;
+  if (!appellate && receipts.every(r => Number.isSafeInteger(r.pageCount) && r.pageCount > 0)) {
+    const total = receipts.reduce((sum, r) => sum + r.pageCount, 0);
+    if (total !== source.getPageCount()) throw new Error('Combined PDF page count mismatch');
+    groups = new Map();
+    let start = 0;
+    for (const receipt of receipts) {
+      const pages = Array.from({ length: receipt.pageCount }, (_, i) => start + i);
+      groups.set(receipt, { pages });
+      start += receipt.pageCount;
+    }
+  } else {
+    groups = await groupByHeader(bytes, court, receipts, appellate);
+  }
+  const parts = [];
+  for (const [receipt, group] of groups) {
+    const document = await PDFDocument.create();
+    const pages = await document.copyPages(source, group.pages);
+    for (const page of pages) document.addPage(page);
+    parts.push({ receipt, blob: new Blob([await document.save()], { type: 'application/pdf' }) });
+  }
+  return parts;
+}
+
+async function groupByHeader(bytes, court, receipts, appellate) {
   // PDF.js may transfer ownership of its buffer.
   // The in-process worker is intentional. Report parsing failures through
   // the rejected task instead of emitting PDF.js worker setup warnings.
@@ -43,7 +70,6 @@ export async function splitCombinedPdf(blob, court, receipts) {
     data: bytes.slice(0), stopAtErrors: true, verbosity: VerbosityLevel.ERRORS,
   });
   const groups = new Map();
-  const appellate = /^ca(?:\d+|dc|fc)$/.test(court);
   try {
     const pdf = await task.promise;
     for (let i = 0; i < pdf.numPages; i++) {
@@ -72,13 +98,5 @@ export async function splitCombinedPdf(blob, court, receipts) {
       [...groups.values()].some(group => group.pages.length !== Number(group.total))) {
     throw new Error('Incomplete combined PDF');
   }
-  const source = await PDFDocument.load(bytes);
-  const parts = [];
-  for (const [receipt, group] of groups) {
-    const document = await PDFDocument.create();
-    const pages = await document.copyPages(source, group.pages);
-    for (const page of pages) document.addPage(page);
-    parts.push({ receipt, blob: new Blob([await document.save()], { type: 'application/pdf' }) });
-  }
-  return parts;
+  return groups;
 }

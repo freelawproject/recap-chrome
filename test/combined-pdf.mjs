@@ -35,6 +35,21 @@ test('splits a district filing and its attachment by header', async () => {
   assert.deepEqual(counts, [4, 2]);
 });
 
+test('splits by district menu counts without headers and checks the total', async () => {
+  const pdf = await PDFDocument.create();
+  for (let i = 1; i <= 6; i++) pdf.addPage([600 + i, 792]);
+  const blob = new Blob([await pdf.save()]);
+  const selected = receipts.map((r, i) => ({ ...r, pageCount: i ? 2 : 4 }));
+  const parts = await splitCombinedPdf(blob, 'txwd', selected);
+  const widths = await Promise.all(parts.map(async part => {
+    const document = await PDFDocument.load(await part.blob.arrayBuffer());
+    return document.getPages().map(page => page.getWidth());
+  }));
+  assert.deepEqual(widths, [[601, 602, 603, 604], [605, 606]]);
+  selected[1].pageCount = 1;
+  await assert.rejects(splitCombinedPdf(blob, 'txwd', selected), /page count mismatch/);
+});
+
 test('rejects a combined download with a missing header', async () => {
   await assert.rejects(
     splitCombinedPdf(await fixture(true), 'txwd', receipts),
