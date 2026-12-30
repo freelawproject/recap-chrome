@@ -28,6 +28,12 @@ async function injectIntoFrame(details, sendResponse) {
 }
 
 export function executeScripts(tabId, injectDetailsArray) {
+  // This method uses programmatic injection to load content scripts.
+  // Pass the files in their listed order in a single call to avoid
+  // overlapping asynchronous injections.
+  //
+  // See https://github.com/freelawproject/recap-chrome/pull/340
+  // for the original ordering issue in Firefox.
   return injectIntoFrame({
     target: { tabId },
     files: injectDetailsArray.map(details => details.file),
