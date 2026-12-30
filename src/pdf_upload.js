@@ -272,3 +272,62 @@ const showAndUploadPdf = async function (
     message: 'PDF uploaded to the public RECAP Archive.',
   });
 };
+
+// Follow temporary download pages without repeating the charged request.
+const readDistrictCombinedPdf = async url => {
+  const visited = new Set();
+  for (let depth = 0; depth < 4; depth++) {
+    if (url.origin !== location.origin || visited.has(url.href) ||
+        (depth && url.searchParams.has('got_receipt'))) {
+      throw Error('Unexpected PACER download link');
+    }
+    visited.add(url.href);
+    const response = await fetch(url);
+    if (!response.ok) throw Error('PACER retrieval failed');
+    const blob = await response.blob();
+    if (await blob.slice(0, 5).text() === '%PDF-') {
+      return blob.slice(0, blob.size, 'application/pdf');
+    }
+    const html = await blob.text();
+    const page = new DOMParser().parseFromString(html, 'text/html');
+    const src = page.querySelector('iframe[src], frame[src], embed[src]')?.getAttribute('src') ||
+      page.querySelector('object[data]')?.getAttribute('data') ||
+      html.match(/(?:window\.|parent\.)?location(?:\.href)?\s*=\s*["']([^"']+)["']/)?.[1] ||
+      html.match(/\/cgi-bin\/show_temp\.pl\?[^"'\s<>;]+/)?.[0];
+    if (!src) throw Error('Missing PDF link (' + (blob.type || 'unknown type') + ')');
+    url = new URL(src.replace(/&amp;/g, '&'), response.url || url);
+  }
+  throw Error('Too many PACER download pages');
+};
+
+const uploadCombinedPdf = async function (blob, caseId, receipts) {
+  const { splitCombinedPdf } = await import(chrome.runtime.getURL('assets/js/combined-pdf.mjs'));
+  const parts = await splitCombinedPdf(blob, this.court, receipts);
+  for (const { receipt, blob: part } of parts) {
+    const key = `combined-${this.tabId}-${crypto.randomUUID()}`;
+    await chrome.storage.local.set({ [key]: await blobToDataURL(part) });
+    try {
+      const upload = await dispatchBackgroundFetch({
+        action: 'upload',
+        data: {
+          court: PACER.convertToCourtListenerCourt(this.court),
+          pacer_case_id: caseId,
+          pacer_doc_id: receipt.id,
+          document_number: receipt.documentNumber,
+          ...(receipt.attachment !== '0' && { attachment_number: receipt.attachment }),
+          upload_type: 'PDF',
+          document: true,
+          combinedKey: key,
+        },
+      });
+      if (!upload || upload.error || upload.detail) throw new Error('Upload failed');
+    } finally {
+      await chrome.storage.local.remove(key);
+    }
+  }
+  await dispatchBackgroundNotifier({
+    action: 'showUpload',
+    title: 'Documents Successfully Uploaded',
+    message: `${parts.length} PDFs uploaded to the public RECAP Archive.`,
+  });
+};

@@ -1284,7 +1284,7 @@ AppellateDelegate.prototype.handleCombinedReceipts = async function (tables, ids
       const blobUrl = URL.createObjectURL(blob);
       const match = PACER.makeFullPageIFrame(blobUrl).match(/([^]*?)<iframe[^>]*src="(.*?)"([^]*)/);
       displayPDFOrSaveIt(options, `${receipts[0].docket}_Documents.pdf`, match, blob, blobUrl);
-      if (includeHeader) await this.uploadCombinedPdf(blob, caseId, receipts);
+      if (includeHeader) await uploadCombinedPdf.call(this, blob, caseId, receipts);
       notice.remove();
     } catch (error) {
       console.warn('RECAP: Combined document processing failed', error);
@@ -1302,38 +1302,6 @@ AppellateDelegate.prototype.handleCombinedReceipts = async function (tables, ids
   form.addEventListener('submit', event => {
     event.preventDefault();
     retrieve();
-  });
-};
-
-AppellateDelegate.prototype.uploadCombinedPdf = async function (blob, caseId, receipts) {
-  const { splitCombinedPdf } = await import(chrome.runtime.getURL('assets/js/combined-pdf.mjs'));
-  const parts = await splitCombinedPdf(blob, this.court, receipts);
-  for (const { receipt, blob: part } of parts) {
-    const key = `combined-${this.tabId}-${crypto.randomUUID()}`;
-    await chrome.storage.local.set({ [key]: await blobToDataURL(part) });
-    try {
-      const upload = await dispatchBackgroundFetch({
-        action: 'upload',
-        data: {
-          court: PACER.convertToCourtListenerCourt(this.court),
-          pacer_case_id: caseId,
-          pacer_doc_id: receipt.id,
-          document_number: receipt.documentNumber,
-          ...(receipt.attachment !== '0' && { attachment_number: receipt.attachment }),
-          upload_type: 'PDF',
-          document: true,
-          combinedKey: key,
-        },
-      });
-      if (!upload || upload.error || upload.detail) throw new Error('Upload failed');
-    } finally {
-      await chrome.storage.local.remove(key);
-    }
-  }
-  await dispatchBackgroundNotifier({
-    action: 'showUpload',
-    title: 'Documents Successfully Uploaded',
-    message: `${parts.length} PDFs uploaded to the public RECAP Archive.`,
   });
 };
 

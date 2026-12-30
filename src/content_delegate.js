@@ -178,6 +178,26 @@ ContentDelegate.prototype.findAndStorePacerDocIds = async function () {
     payload['docketNumber'] = '';
   }
 
+  if (PACER.isAttachmentMenuPage(this.url, document)) {
+    const links = [...this.links].filter(link => PACER.isDoc1Url(link.href));
+    const main = links.find(link => PACER.getDocumentIdFromUrl(link.href) === this.pacer_doc_id);
+    const number = main?.textContent.trim();
+    const ids = {};
+    if (main && /^\d+$/.test(number)) {
+      for (const link of links) {
+        const id = PACER.getDocumentIdFromUrl(link.href);
+        const attachment = link === main ? '0' : link.textContent.trim();
+        if (!/^\d+$/.test(attachment) || ids[attachment] || docsToCases[id] !== page_pacer_case_id) {
+          payload.districtMenu = null;
+          break;
+        }
+        ids[attachment] = id;
+        payload.districtMenu = { caseId: page_pacer_case_id, number, ids };
+      }
+    } else {
+      payload.districtMenu = null;
+    }
+  }
   updateTabStorage({
     [this.tabId]: payload,
   });
@@ -487,13 +507,15 @@ ContentDelegate.prototype.onDocumentViewSubmit = async function (event) {
     return;
   }
 
-  let previousPageHtml = copyPDFDocumentPage();
   let form = document.getElementById(event.data.id);
+  if (!form) return;
+  let previousPageHtml = copyPDFDocumentPage();
 
   let pdfData = PACER.parseDataFromReceipt();
 
   if (!pdfData || form.dataset.stopUpload) {
-    form.submit();
+    // The main-world submit hook would post the same message again.
+    HTMLFormElement.prototype.submit.call(form);
     return;
   }
 
@@ -551,7 +573,7 @@ ContentDelegate.prototype.handleSingleDocumentPageView = async function () {
 
   if (PACER.hasFilingCookie(document.cookie)) {
     let table = document.querySelector('form > center');
-    table.style.paddingBottom = '10px';
+    if (table) table.style.paddingBottom = '10px';
 
     // Create a new button for filers accounts and add onclick
     // event listener to intercept navigation to the PDF document
@@ -571,7 +593,8 @@ ContentDelegate.prototype.handleSingleDocumentPageView = async function () {
       return true;
     });
     // add the new button inside the form
-    let form = document.querySelector('form');
+    let form = document.querySelector('form') || document.forms[0];
+    if (!form) return;
     form.append(button);
     form.append(document.createTextNode('\u00A0'));
     form.append(spinner);
@@ -874,20 +897,83 @@ ContentDelegate.prototype.handleZipFilePageView = function () {
   window.addEventListener('message', this.onDownloadAllSubmit.bind(this));
 };
 
-// If the page offers a combined document, inserts a warning to let
-// the user know this document won't be uploaded.
+// Match each receipt to a document link from this tab's attachment menu.
+const districtReceipts = (tables, menu, caseId) => {
+  if (!menu || !caseId || menu.caseId !== caseId || tables.length < 2) return;
+  const receipts = [];
+  for (const table of tables) {
+    const cells = [...table.querySelectorAll('td, th')].map(cell => cell.textContent.trim());
+    const description = cells[cells.indexOf('Description:') + 1];
+    const docket = cells[cells.indexOf('Case Number:') + 1];
+    const match = /^Image\s*(\d+)-(\d+)$/i.exec(description);
+    if (!match || !cells.includes('Case Number:') || !cells.includes('Description:') ||
+        !docket || match[1] !== menu.number) return;
+    const [, documentNumber, attachment] = match;
+    const id = menu.ids[attachment];
+    if (!id || receipts.some(r => r.id === id || r.docket !== docket)) return;
+    const number = attachment === '0' ? documentNumber : documentNumber + '-' + attachment;
+    receipts.push({ id, docket, number, documentNumber, attachment });
+  }
+  return receipts;
+};
+
+ContentDelegate.prototype.handleDistrictCombinedPdf = async function (tables) {
+  const caseId = new URL(this.url).searchParams.get('caseid');
+  const storage = await getItemsFromStorage(this.tabId);
+  const receipts = districtReceipts(tables, storage?.districtMenu, caseId);
+  const options = await getItemsFromStorage('options');
+  const buttons = [...document.querySelectorAll('input[value="View Document"]')];
+  const path = buttons[0]?.getAttribute('onclick')?.match(
+    /(?:parent\.|window\.)?location(?:\.href)?\s*=\s*['"]([^'"]+)['"]/
+  )?.[1];
+  const url = path && new URL(path, location.href);
+  const main = document.getElementById('cmecfMainContent') || document.body;
+  if (!receipts || !options?.recap_enabled || this.restricted ||
+      PACER.hasFilingCookie(document.cookie) || !url || url.origin !== location.origin ||
+      url.searchParams.get('caseid') !== caseId) {
+    const warning = combinedPdfWarning();
+    warning.querySelector('p').innerHTML =
+      'This combined PDF <b>will not be uploaded</b>. Open the attachment menu in this tab ' +
+      'and choose View Selected, or use <b>Download Documents</b> (ZIP).';
+    main.append(warning);
+    return;
+  }
+  const notice = document.createElement('p');
+  notice.className = 'recap-banner';
+  notice.style.margin = '1em auto';
+  notice.style.textAlign = 'center';
+  notice.textContent = 'RECAP will check the PDF headers and upload each verified document separately.';
+  main.append(notice);
+  let submitted = false;
+  const retrieve = async event => {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (submitted) return;
+    submitted = true;
+    notice.textContent = 'Retrieving the combined PDF...';
+    try {
+      const blob = await readDistrictCombinedPdf(url);
+      const blobUrl = URL.createObjectURL(blob);
+      const match = PACER.makeFullPageIFrame(blobUrl).match(/([^]*?)<iframe[^>]*src="(.*?)"([^]*)/);
+      displayPDFOrSaveIt(options, receipts[0].docket + '_Documents.pdf', match, blob, blobUrl);
+      await uploadCombinedPdf.call(this, blob, caseId, receipts);
+      notice.remove();
+    } catch (error) {
+      console.warn('RECAP: Combined PDF processing failed', error);
+      const message = 'RECAP could not verify or upload every document. Check the download before trying again.';
+      if (notice.isConnected) notice.textContent = message;
+      else await dispatchBackgroundNotifier({ action: 'showUpload', title: 'RECAP', message });
+    }
+  };
+  buttons.forEach(button => button.addEventListener('click', retrieve, true));
+};
+
 ContentDelegate.prototype.handleCombinedPDFView = async function () {
   if (!PACER.isCombinedPdfPage(this.url, document)) return false;
-
-  // Find all center divs, which typically wrap receipt tables.
-  // Count the number of divs to determine how many documents are on the page.
-  // Display a warning if there's more than one document.
-  let transactionReceiptTables = document.querySelectorAll('center');
-  if (transactionReceiptTables.length > 1) {
-    let mainDiv = document.getElementById((id = 'cmecfMainContent'));
-    pdfWarning = combinedPdfWarning();
-    mainDiv.append(pdfWarning);
-    return;
+  const tables = [...document.querySelectorAll('table')].filter(table =>
+    table.textContent.includes('Transaction Receipt') && !table.querySelector('table'));
+  if (tables.length > 1 || document.querySelectorAll('center').length > 1) {
+    return this.handleDistrictCombinedPdf(tables);
   }
 
   // Extract the URL from the `onclick` attribute of one of the "Download

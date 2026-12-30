@@ -8,8 +8,9 @@ globalThis.pdfjsWorker = { WorkerMessageHandler };
 
 const header = /^USCA(\d+|DC|FC)\s+Case:\s*(\S+)\s+Document:\s*(\d+(?:-\d+)?)\s+Date Filed:\s*(\d{1,2}\/\d{1,2}\/\d{4})\s+Page:\s*(\d+)\s+of\s+(\d+)$/i;
 const fourthCircuitHeader = /^USCA(4)\s+Appeal:\s*(\S+)\s+Doc:\s*(\d+(?:-\d+)?)\s+Filed:\s*(\d{1,2}\/\d{1,2}\/\d{4})\s+Pg:\s*(\d+)\s+of\s+(\d+)\s+Total Pages:\s*\(?(\d+)\s+of\s+(\d+)\)?$/i;
+const districtHeader = /^Case\s+(\S+)\s+Document\s+(\d+(?:-\d+)?)\s+Filed\s+(\d{1,2}\/\d{1,2}\/\d{2,4})\s+Page\s+(\d+)\s+of\s+(\d+)$/i;
 
-async function readHeader(page) {
+async function readHeader(page, appellate) {
   const { items } = await page.getTextContent();
   const [, , , top] = page.view;
   const lines = new Map();
@@ -24,7 +25,9 @@ async function readHeader(page) {
   for (const line of lines.values()) {
     const text = line.sort((a, b) => a.transform[4] - b.transform[4])
       .map(item => item.str).join(' ').trim();
-    const match = header.exec(text) || fourthCircuitHeader.exec(text);
+    const match = appellate ? header.exec(text) || fourthCircuitHeader.exec(text)
+      : districtHeader.exec(text);
+    if (match && !appellate) match.splice(1, 0, null);
     if (match) matches.push(match);
   }
   if (matches.length !== 1) throw new Error('Missing or ambiguous PACER header');
@@ -36,18 +39,19 @@ export async function splitCombinedPdf(blob, court, receipts) {
   // PDF.js may transfer ownership of its buffer.
   const task = getDocument({ data: bytes.slice(0), stopAtErrors: true });
   const groups = new Map();
+  const appellate = /^ca(?:\d+|dc|fc)$/.test(court);
   try {
     const pdf = await task.promise;
     for (let i = 0; i < pdf.numPages; i++) {
       const page = await pdf.getPage(i + 1);
       const [, circuit, docket, number, date, current, total, combinedPage, combinedTotal] =
-        await readHeader(page);
+        await readHeader(page, appellate);
       page.cleanup();
       if (combinedPage && (Number(combinedPage) !== i + 1 || Number(combinedTotal) !== pdf.numPages)) {
         throw new Error('Inconsistent combined page sequence');
       }
       const receipt = receipts.find(r => r.number === number && r.docket === docket);
-      if (!receipt || court !== 'ca' + circuit.toLowerCase()) {
+      if (!receipt || (appellate && court !== 'ca' + circuit.toLowerCase())) {
         throw new Error('PACER header does not match the receipt');
       }
       if (!groups.has(receipt)) groups.set(receipt, { date, total, pages: [] });
