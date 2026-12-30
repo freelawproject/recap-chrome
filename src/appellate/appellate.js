@@ -1294,7 +1294,12 @@ AppellateDelegate.prototype.handleCombinedReceipts = async function (tables, ids
     }
   };
   if (new URL(form.action).origin !== location.origin) return;
-  await overwriteFormSubmitMethod();
+  try {
+    await overwriteFormSubmitMethod();
+  } catch {
+    notice.textContent = 'RECAP could not initialize. Reload this page before downloading.';
+    return;
+  }
   window.addEventListener('message', event => {
     if (event.source === window && event.origin === location.origin &&
         event.data?.id && document.getElementById(event.data.id) === form) retrieve();

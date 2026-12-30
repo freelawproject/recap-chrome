@@ -5,7 +5,7 @@
 The following changes are not yet released, but are code complete:
 
 Features:
- - Add support for multidocument results in appellate courts ([440](https://github.com/freelawproject/recap-chrome/pull/440))
+ - Add support for multidocument results ([440](https://github.com/freelawproject/recap-chrome/pull/440))
 
 Changes:
  - None yet

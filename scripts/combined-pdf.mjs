@@ -1,4 +1,4 @@
-import { getDocument } from 'pdfjs-dist/build/pdf.mjs';
+import { getDocument, VerbosityLevel } from 'pdfjs-dist/build/pdf.mjs';
 import { WorkerMessageHandler } from 'pdfjs-dist/build/pdf.worker.mjs';
 import { PDFDocument } from 'pdf-lib';
 
@@ -37,7 +37,11 @@ async function readHeader(page, appellate) {
 export async function splitCombinedPdf(blob, court, receipts) {
   const bytes = await blob.arrayBuffer();
   // PDF.js may transfer ownership of its buffer.
-  const task = getDocument({ data: bytes.slice(0), stopAtErrors: true });
+  // The in-process worker is intentional. Report parsing failures through
+  // the rejected task instead of emitting PDF.js worker setup warnings.
+  const task = getDocument({
+    data: bytes.slice(0), stopAtErrors: true, verbosity: VerbosityLevel.ERRORS,
+  });
   const groups = new Map();
   const appellate = /^ca(?:\d+|dc|fc)$/.test(court);
   try {
