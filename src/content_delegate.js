@@ -640,37 +640,8 @@ ContentDelegate.prototype.attachRecapLinkToEligibleDocs = async function () {
   }
 };
 
-// TODO: Confirm that zip downloading is consistent across jurisdictions
+// PACER may return the ZIP directly or point to it from a download page.
 ContentDelegate.prototype.onDownloadAllSubmit = async function (event) {
-  // helper function - extract the zip by creating html and querying the frame
-  const extractUrl = (html) => {
-    const page = document.createElement('html');
-    page.innerHTML = html;
-    const frames = page.querySelectorAll('iframe');
-    if (frames.length) {
-      return frames[0].src;
-    }
-    // Try to extract the PDF URL from the HTML
-    const showTempURL = html.match(
-      new RegExp(String.raw`/cgi-bin/show_temp\.pl\?.*`)
-    );
-    if (!showTempURL) {
-      return null;
-    }
-    // Clean the match found in the HTML
-    let relativePath = showTempURL[0].replace(/\"|;/, '');
-
-    // Use absolute paths to avoid issue with Firefox.
-    return new URL(relativePath, window.location);
-  };
-
-  // helper function - convert string to html document
-  const stringToDocBody = (str) => {
-    const parser = new DOMParser();
-    const newDoc = parser.parseFromString(str, 'text/html');
-    return newDoc.body;
-  };
-
   // helper function - returns filename based on user preferences
   const generateFileName = (options, pacerCaseId) => {
     if (options.ia_style_filenames) {
@@ -678,135 +649,80 @@ ContentDelegate.prototype.onDownloadAllSubmit = async function (event) {
         .join('.')
         .concat('.zip');
     } else if (options.lawyer_style_filenames) {
-      const firstTable = document.getElementsByTagName('table')[0];
-      // The download page's tables typically display transaction details.
-      // However, only certain rows contain relevant information:
-      //
-      // 1. Table Title.
-      // 2. Subtitle.
-      // 3. Date of Transaction
-      // 4. Pacer Login Data: Includes the Pacer login username and client code.
-      // 5. Description and Case Number.
-      // 6. Billable Pages and Cost.
-      //
-      // Additionally, if the document has more than 30 pages, an extra row is
-      // added to inform the user that they will only be billed for 30 pages.
-      const firstTableRows = firstTable.querySelectorAll('tr');
-      // Remove rows from the querySelectorAll result that have no visible
-      // content.
-      const rowsWithContent = Array.from(firstTableRows).filter((row) =>
-        row.hasChildNodes()
-      );
-      const lastRow = rowsWithContent[rowsWithContent.length -1];
-      let matchedRow;
-      // Find the row containing the Description and Case Number. If the last
-      // row contains the billing message for documents exceeding 30 pages,
-      // adjusts the index accordingly.
-      if (lastRow.innerHTML.includes('You will only be billed for 30 pages')){
-        matchedRow = rowsWithContent[rowsWithContent.length - 3];
-      } else {
-        matchedRow = rowsWithContent[rowsWithContent.length - 2];
+      const cells = [...document.querySelectorAll('td')].map(cell => cell.textContent.trim());
+      const document_number = cells.find(text => /Image\s*\d+-\d+/i.test(text))?.match(/\d+/)[0];
+      const docket_number = cells[cells.indexOf('Case Number:') + 1];
+      if (!document_number || !docket_number || !cells.includes('Case Number:')) {
+        return pacerCaseId + '.zip';
       }
-      const cells = matchedRow.querySelectorAll('td');
-      const document_number = cells[0].innerText.match(/\d+(?=\-)/)[0];
-      const docket_number = cells[1].innerText;
       return [PACER.COURT_ABBREVS[this.court], docket_number, document_number]
         .join('_')
         .concat('.zip');
     }
   };
 
-  // Make the Back button redisplay the previous page.
-  window.onpopstate = function (event) {
-    if (event.state.content) {
-      document.documentElement.innerHTML = event.state.content;
+  if (this.zipStarted) return;
+  this.zipStarted = true;
+  const message = document.createElement('div');
+  message.id = 'loading-message';
+  message.textContent = 'Downloading documents...';
+  (document.getElementById('cmecfMainContent') || document.body).appendChild(message);
+  let saved = false;
+  try {
+    const options = await getItemsFromStorage('options') || {};
+    const url = new URL(event.data.id, window.location.href);
+    const pacerCaseId = url.searchParams.get('caseid');
+    if (!pacerCaseId || url.origin !== location.origin) throw Error('Invalid download URL');
+    const filename = generateFileName(options, pacerCaseId) || pacerCaseId + '.zip';
+    let response = await fetch(url);
+    if (response.ok === false) throw Error('PACER download failed');
+    if (!/^(application\/(zip|x-zip-compressed|octet-stream))/i.test(response.headers?.get('Content-Type'))) {
+      const html = await response.text();
+      const page = new DOMParser().parseFromString(html, 'text/html');
+      const path = page.querySelector('iframe[src]')?.getAttribute('src') ||
+        html.match(/\/cgi-bin\/show_temp\.pl\?[^"'\s<>;]+/)?.[0];
+      if (!path) throw Error('Missing ZIP link');
+      const zipUrl = new URL(path, response.url || url);
+      if (zipUrl.origin !== url.origin) throw Error('Unexpected ZIP host');
+      response = await fetch(zipUrl);
+      if (response.ok === false) throw Error('ZIP download failed');
     }
-  };
-  history.replaceState({ content: document.documentElement.innerHTML }, '');
-  // tell the user to wait
-  $('body').css('cursor', 'wait');
-
-  const browserSpecificFetch =
-    navigator.userAgent.indexOf('Safari') +
-      navigator.userAgent.indexOf('Chrome') <
-    0
-      ? fetch
-      : window.fetch;
-  const options = await getItemsFromStorage('options');
-  const pacerCaseId = event.data.id.match(/caseid=(\d*)/)[1];
-  const filename = generateFileName(options, pacerCaseId);
-
-  // show loading message
-  let mainDiv = document.getElementById('cmecfMainContent');
-  let loadingMessageWrapper = document.createElement('div');
-  loadingMessageWrapper.setAttribute('id', 'loading-message');
-  loadingMessageWrapper.style.textAlign = 'center';
-
-  const spinner = createRecapSpinner(false);
-
-  let spanText = document.createElement('span');
-  spanText.style.fontFamily = 'helvetica,arial,serif';
-  spanText.style.fontSize = '13px';
-  spanText.style.padding = '0px 10px';
-  spanText.innerHTML = `Download in progress for file ${filename}`;
-
-  loadingMessageWrapper.appendChild(spinner);
-  loadingMessageWrapper.appendChild(spanText);
-  mainDiv.append(loadingMessageWrapper);
-
-  // fetch the html page which contains the <iframe> link to the zip document.
-  const htmlPage = await browserSpecificFetch(event.data.id).then((res) =>
-    res.text()
-  );
-  const zipUrl = extractUrl(htmlPage);
-  //download zip file and save it to chrome storage
-  const blob = await fetch(zipUrl).then((res) => res.blob());
-  const dataUrl = await blobToDataURL(blob);
-  console.info('RECAP: Downloaded zip file');
-  // save blob in storage under tabId
-  // we store it as an array to chunk the message
-  await updateTabStorage({
-    [this.tabId]: { ['zip_blob']: dataUrl },
-  });
-
-  // create the blob and inject it into the page
-  const blobUrl = URL.createObjectURL(blob);
-
-  if (!options['recap_enabled'] || this.restricted) return;
-  const upload = await dispatchBackgroundFetch({
-    action: 'upload',
-    data: {
-      court: PACER.convertToCourtListenerCourt(this.court),
-      pacer_case_id: pacerCaseId,
-      upload_type: 'ZIP',
-      document: true,
-    },
-  });
-  if (upload.error) return;
-
-  await dispatchBackgroundNotifier({
-    action: 'showUpload',
-    title: 'File Successfully Uploaded',
-    message: 'Zip uploaded to the public RECAP Archive',
-  });
-
-  // convert htmlPage to document
-  const link = `<a id="recap-download" href=${blobUrl} download=${filename} width="0" height="0"/>`;
-  const htmlBody = stringToDocBody(htmlPage);
-  const frame = htmlBody.querySelector('iframe');
-  if (frame) {
-    frame.insertAdjacentHTML('beforebegin', link);
-    frame.src = '';
-    frame.onload = () => document.getElementById('recap-download').click();
-    document.body = htmlBody;
-  } else {
-    let loadingMessage = document.getElementById('loading-message');
-    loadingMessage.remove();
-    document.body.insertAdjacentHTML('beforebegin', link);
-    document.getElementById('recap-download').click();
+    const blob = await response.blob();
+    if (!blob.size || !/^(application\/(zip|x-zip-compressed|octet-stream))/i.test(blob.type)) {
+      throw Error('Expected a ZIP file');
+    }
+    const link = document.createElement('a');
+    link.id = 'recap-download';
+    link.href = URL.createObjectURL(blob);
+    link.download = filename;
+    link.textContent = 'Save ' + filename;
+    message.replaceChildren(link);
+    history.pushState({ content: document.body.innerHTML }, '');
+    link.click();
+    saved = true;
+    if (!options.recap_enabled || this.restricted) return;
+    const store = await getItemsFromStorage(this.tabId);
+    await saveItemToStorage({ [this.tabId]: { ...store, zip_blob: await blobToDataURL(blob) } });
+    const upload = await dispatchBackgroundFetch({
+      action: 'upload',
+      data: {
+        court: PACER.convertToCourtListenerCourt(this.court),
+        pacer_case_id: pacerCaseId,
+        upload_type: 'ZIP',
+        document: true,
+      },
+    });
+    if (!upload || upload.error || upload.detail) throw Error('ZIP upload failed');
+    await dispatchBackgroundNotifier({
+      action: 'showUpload',
+      title: 'File Successfully Uploaded',
+      message: 'Zip uploaded to the public RECAP Archive',
+    });
+  } catch (error) {
+    console.warn('RECAP: ZIP processing failed', error);
+    message.append(saved ? ' - RECAP could not confirm the upload.' :
+      ' RECAP could not retrieve the ZIP. Check PACER before trying again.');
   }
-  history.pushState({ content: document.body.innerHTML }, '');
-  $('body').css('cursor', 'pointer');
 };
 
 // Same as handleSingleDocumentPageView, but for zip files
@@ -826,10 +742,10 @@ ContentDelegate.prototype.handleZipFilePageView = function () {
   const targetInputs = inputs.filter(
     (input) => input.type === 'button' && input.value === 'Download Documents'
   );
-  const url = targetInputs[0]
-    .getAttribute('onclick')
-    .replace(/p.*\//, '') // remove parent.location='/cgi-bin/
-    .replace(/\'(?=$)/, ''); // remove endquote
+  const url = targetInputs[0]?.getAttribute('onclick')?.match(
+    /(?:parent\.|window\.)?location(?:\.href)?\s*=\s*['"]([^'"]+)['"]/
+  )?.[1];
+  if (!url || new URL(url, location.href).origin !== location.origin) return;
 
   const isAppendixPage = url.match(/create\_appendix\=1/);
   if (isAppendixPage) {
@@ -846,32 +762,27 @@ ContentDelegate.prototype.handleZipFilePageView = function () {
       let button = createRecapButtonForFilers('Download and RECAP Documents');
       button.addEventListener('click', (event) => {
         event.preventDefault();
-        window.postMessage({ id: url });
+        this.onDownloadAllSubmit({ data: { id: url } });
       });
       // insert new button next to the "Download Documents" button
       input.after(button);
     });
   } else {
     // imperatively manipulate html dom elements without injecting a script
-    const forms = [...document.querySelectorAll('form')];
-    forms.map((form) => {
-      form.removeAttribute('action');
-      const input = form.querySelector('input');
+    targetInputs.forEach(input => {
+      const form = input.closest('form');
       input.removeAttribute('onclick');
       input.disabled = true;
-      form.hidden = true;
+      if (form) form.hidden = true;
       const div = document.createElement('div');
       const button = document.createElement('button');
+      button.type = 'button';
       button.textContent = 'Download Documents';
-      button.addEventListener('click', () => window.postMessage({ id: url }));
+      button.addEventListener('click', () => this.onDownloadAllSubmit({ data: { id: url } }));
       div.appendChild(button);
-      const parentNode = form.parentNode;
-      parentNode.insertBefore(div, form);
+      (form || input).before(div);
     });
   }
-  // When we receive the message from the above submit method, submit the form
-  // via fetch so we can get the document before the browser does.
-  window.addEventListener('message', this.onDownloadAllSubmit.bind(this));
 };
 
 // If the page offers a combined document, inserts a warning to let

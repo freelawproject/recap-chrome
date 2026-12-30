@@ -11,7 +11,7 @@ Changes:
  - None yet
 
 Fixes:
- - None yet
+ - Fix a freeze on ZIP download pages caused by unrelated browser messages. RECAP now saves the ZIP before waiting for the upload to finish.
 
 For developers:
  - Nothing yet
