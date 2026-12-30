@@ -44,6 +44,7 @@ def update_manifest_files(operating_system: str) -> None:
         f"cd {operating_system}/Recap && xcrun agvtool new-marketing-version {manifest['version']}"
     )
 
+    manifest["background"]["scripts"] = [manifest["background"].pop("service_worker")]
     # The main difference between iOS and macOS is the permissions.
     if operating_system == "iOS":
         manifest["background"]["persistent"] = False

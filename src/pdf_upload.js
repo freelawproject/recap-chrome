@@ -1,18 +1,16 @@
 function overwriteFormSubmitMethod() {
   // Monkey-patch the <form> prototype so its submit() method sends a message
   // instead of submitting the form.
-  return new Promise((resolve, reject) =>
+  return new Promise(resolve =>
     chrome.runtime.sendMessage({ message: 'overwriteSubmit' }, (res) => {
-      if (res == null) reject('Response cannot be null');
-      resolve(res);
+      resolve(!chrome.runtime.lastError && res != null);
     })
   );
 }
 
-const copyPDFDocumentPage = () => {
+const copyPDFDocumentPage = (originalForm = document.forms[0]) => {
   // Save a copy of the page, altered so that the "View Document"
   // button goes forward in the history instead of resubmitting the form.
-  let originalForm = document.forms[0];
   let originalSubmit = originalForm.getAttribute('onsubmit');
   originalForm.setAttribute('onsubmit', 'history.forward(); return false;');
   let previousPageHtml = document.documentElement.innerHTML;
