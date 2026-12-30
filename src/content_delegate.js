@@ -65,8 +65,9 @@ ContentDelegate.prototype.checkRestrictions = function () {
   // Case-insensitively.
 
   // The regexes below are pretty broad by design.
-  // Only trigger this code on doc1 pages.
-  if (!PACER.isSingleDocumentPage(this.url, document)) {
+  // Check both single documents and ZIP receipts for restriction warnings.
+  if (!PACER.isSingleDocumentPage(this.url, document) &&
+      !PACER.isDownloadAllDocumentsPage(this.url, document)) {
     return false;
   }
 
@@ -652,7 +653,8 @@ ContentDelegate.prototype.onDownloadAllSubmit = async function (event) {
       const cells = [...document.querySelectorAll('td')].map(cell => cell.textContent.trim());
       const document_number = cells.find(text => /Image\s*\d+-\d+/i.test(text))?.match(/\d+/)[0];
       const docket_number = cells[cells.indexOf('Case Number:') + 1];
-      if (!document_number || !docket_number || !cells.includes('Case Number:')) {
+      if (!document_number || !docket_number || !cells.includes('Case Number:') ||
+          !PACER.COURT_ABBREVS[this.court]) {
         return pacerCaseId + '.zip';
       }
       return [PACER.COURT_ABBREVS[this.court], docket_number, document_number]
@@ -663,7 +665,7 @@ ContentDelegate.prototype.onDownloadAllSubmit = async function (event) {
 
   if (this.zipStarted) return;
   this.zipStarted = true;
-  const message = document.createElement('div');
+  const message = document.getElementById('loading-message') || document.createElement('div');
   message.id = 'loading-message';
   message.textContent = 'Downloading documents...';
   (document.getElementById('cmecfMainContent') || document.body).appendChild(message);
@@ -674,12 +676,15 @@ ContentDelegate.prototype.onDownloadAllSubmit = async function (event) {
     const pacerCaseId = url.searchParams.get('caseid');
     if (!pacerCaseId || url.origin !== location.origin) throw Error('Invalid download URL');
     const filename = generateFileName(options, pacerCaseId) || pacerCaseId + '.zip';
+    const zipContentType = /^application\/(zip|x-zip-compressed|octet-stream)(?:;|$)/i;
     let response = await fetch(url);
     if (response.ok === false) throw Error('PACER download failed');
-    if (!/^(application\/(zip|x-zip-compressed|octet-stream))/i.test(response.headers?.get('Content-Type'))) {
+    if (!zipContentType.test(response.headers?.get('Content-Type'))) {
       const html = await response.text();
       const page = new DOMParser().parseFromString(html, 'text/html');
-      const path = page.querySelector('iframe[src]')?.getAttribute('src') ||
+      const path = page.querySelector('iframe[src*="show_temp.pl"]')?.getAttribute('src') ||
+        page.querySelector('a[href*="show_temp.pl"]')?.getAttribute('href') ||
+        page.querySelector('iframe[src]')?.getAttribute('src') ||
         html.match(/\/cgi-bin\/show_temp\.pl\?[^"'\s<>;]+/)?.[0];
       if (!path) throw Error('Missing ZIP link');
       const zipUrl = new URL(path, response.url || url);
@@ -688,7 +693,11 @@ ContentDelegate.prototype.onDownloadAllSubmit = async function (event) {
       if (response.ok === false) throw Error('ZIP download failed');
     }
     const blob = await response.blob();
-    if (!blob.size || !/^(application\/(zip|x-zip-compressed|octet-stream))/i.test(blob.type)) {
+    if (!blob.size || !zipContentType.test(blob.type)) {
+      throw Error('Expected a ZIP file');
+    }
+    if (blob.type.startsWith('application/octet-stream') &&
+        !/^PK(?:\x03\x04|\x05\x06|\x07\x08)$/.test(await blob.slice(0, 4).text())) {
       throw Error('Expected a ZIP file');
     }
     const link = document.createElement('a');
@@ -719,6 +728,7 @@ ContentDelegate.prototype.onDownloadAllSubmit = async function (event) {
       message: 'Zip uploaded to the public RECAP Archive',
     });
   } catch (error) {
+    if (!saved) this.zipStarted = false;
     console.warn('RECAP: ZIP processing failed', error);
     message.append(saved ? ' - RECAP could not confirm the upload.' :
       ' RECAP could not retrieve the ZIP. Check PACER before trying again.');
@@ -736,52 +746,36 @@ ContentDelegate.prototype.handleZipFilePageView = function () {
     return;
   }
 
-  // extract the url from the onclick attribute from one of the two
-  // "Download Documents" buttons
-  const inputs = [...document.getElementsByTagName('input')];
-  const targetInputs = inputs.filter(
-    (input) => input.type === 'button' && input.value === 'Download Documents'
-  );
-  const url = targetInputs[0]?.getAttribute('onclick')?.match(
-    /(?:parent\.|window\.)?location(?:\.href)?\s*=\s*['"]([^'"]+)['"]/
-  )?.[1];
-  if (!url || new URL(url, location.href).origin !== location.origin) return;
+  const filer = PACER.hasFilingCookie(document.cookie);
+  const inputs = document.querySelectorAll('input[type="button"][value="Download Documents"]');
+  for (const input of inputs) {
+    if (input.disabled) continue;
+    const path = input.getAttribute('onclick')?.match(
+      /(?:parent\.|window\.)?location(?:\.href)?\s*=\s*['"]([^'"]+)['"]/
+    )?.[1];
+    if (!path) continue;
+    let url;
+    try {
+      url = new URL(path, location.href);
+    } catch {
+      continue;
+    }
+    if (url.origin !== location.origin || !url.pathname.endsWith('/show_multidocs.pl') ||
+        !url.searchParams.get('caseid') || url.searchParams.get('zipit') !== '1' ||
+        url.searchParams.getAll('create_appendix').includes('1')) continue;
 
-  const isAppendixPage = url.match(/create\_appendix\=1/);
-  if (isAppendixPage) {
-    debug(4, 'No interposition for appendix page downloads yet');
-    return;
-  }
-
-  // imperatively manipulate hte dom elements without injecting a script
-  if (PACER.hasFilingCookie(document.cookie)) {
-    const inputs = [
-      ...document.querySelectorAll("form > input[type='button']"),
-    ];
-    inputs.map((input) => {
-      let button = createRecapButtonForFilers('Download and RECAP Documents');
-      button.addEventListener('click', (event) => {
-        event.preventDefault();
-        this.onDownloadAllSubmit({ data: { id: url } });
-      });
-      // insert new button next to the "Download Documents" button
+    const button = filer
+      ? createRecapButtonForFilers('Download and RECAP Documents')
+      : document.createElement('button');
+    button.type = 'button';
+    button.addEventListener('click', () => this.onDownloadAllSubmit({ data: { id: path } }));
+    if (filer) {
+      if (input.nextElementSibling?.classList.contains('recap-bttn-for-filers')) continue;
       input.after(button);
-    });
-  } else {
-    // imperatively manipulate html dom elements without injecting a script
-    targetInputs.forEach(input => {
-      const form = input.closest('form');
-      input.removeAttribute('onclick');
-      input.disabled = true;
-      if (form) form.hidden = true;
-      const div = document.createElement('div');
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.textContent = 'Download Documents';
-      button.addEventListener('click', () => this.onDownloadAllSubmit({ data: { id: url } }));
-      div.appendChild(button);
-      (form || input).before(div);
-    });
+    } else {
+      button.textContent = input.value;
+      input.replaceWith(button);
+    }
   }
 };
 

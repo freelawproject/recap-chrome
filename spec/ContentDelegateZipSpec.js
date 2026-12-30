@@ -88,7 +88,7 @@ describe('The ContentDelegate class', () => {
     afterEach(() => {
       document.querySelectorAll('#cmecfMainContent, #loading-message').forEach(node => node.remove());
       document.querySelectorAll('button').forEach(button => {
-        if (button.textContent === 'Download Documents') button.parentElement.remove();
+        if (button.textContent === 'Download Documents') button.remove();
       });
       delete window.chrome;
       window.fetch = nativeFetch;
@@ -98,13 +98,7 @@ describe('The ContentDelegate class', () => {
       cd = zipFileContentDelegate;
 
       beforeEach(() => {
-        document.querySelector = jasmine
-          .createSpy('querySelector')
-          .and.callFake((id) =>
-            document.querySelectorAll(id).length
-              ? document.querySelectorAll(id)[0]
-              : null
-          );
+        document.querySelector = Document.prototype.querySelector;
       });
 
       describe('it is not a downloadAllDocumentsPage', () => {
@@ -188,12 +182,13 @@ describe('The ContentDelegate class', () => {
           expect(onclick).toEqual(expectedOnclick);
         });
 
-        it('should remove the onclick attribute from the form and input', () => {
+        it('replaces the native download input with a button', () => {
           cd.handleZipFilePageView();
           const input = document.querySelector(
             'input[value="Download Documents"]'
           );
-          expect(input.onclick).not.toBeTruthy();
+          expect(input).toBeNull();
+          expect(document.querySelector('button')).toBeTruthy();
         });
 
         it('handles the download button directly', () => {
