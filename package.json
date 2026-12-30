@@ -8,7 +8,8 @@
   },
   "scripts": {
     "test": "./node_modules/.bin/karma start --single-run",
-    "postinstall": "vendor-copy",
+    "postinstall": "vendor-copy && npm run build:pdf",
+    "build:pdf": "esbuild scripts/combined-pdf.mjs --bundle --minify --format=esm --target=es2022 --outfile=src/assets/js/combined-pdf.mjs",
     "release-chrome": "./scripts/build.sh chrome",
     "release-firefox": "./scripts/build.sh firefox"
   },
@@ -28,9 +29,12 @@
     "file-saver": "2.0.5",
     "jquery": "~3.6.3",
     "moment": "~2.29.4",
+    "pdf-lib": "1.17.1",
+    "pdfjs-dist": "5.4.624",
     "web-ext": "^7.5.0"
   },
   "devDependencies": {
+    "esbuild": "0.25.12",
     "eslint": "^8.5.0",
     "jasmine": "^4.5.0",
     "karma": "^6.4.1",

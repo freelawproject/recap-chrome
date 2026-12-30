@@ -1,4 +1,35 @@
 describe('The Appellate module', function () {
+  describe('combined PDF receipts', function () {
+    const ids = ['31956734', '31927529'];
+    const storage = {
+      docsToCases: { '009131956734': '290338', '009031927529': '290338' },
+      docsToAttachmentNumbers: { '009031956734': '2', '009031927529': '1' },
+    };
+    const tables = ['1', '2'].map(attachment => {
+      const table = document.createElement('table');
+      table.insertRow().insertCell().textContent = 'Case: 20-15019, Document: 30-' + attachment;
+      return table;
+    });
+
+    it('uses the attachment links even when the DLS list is reversed', function () {
+      const receipts = APPELLATE.getCombinedReceipts(tables, ids, '290338', storage);
+      expect(receipts.map(r => r.id)).toEqual(['009031927529', '009031956734']);
+    });
+
+    it('counts flagged and unflagged links to the same document once', function () {
+      const duplicate = { ...storage, docsToCases: { ...storage.docsToCases, '009031956734': '290338' } };
+      const receipts = APPELLATE.getCombinedReceipts(tables, ids, '290338', duplicate);
+      expect(receipts.map(r => r.id)).toEqual(['009031927529', '009031956734']);
+    });
+
+    it('rejects missing, ambiguous and cross-case IDs', function () {
+      expect(APPELLATE.getCombinedReceipts(tables, ids, '290338', {})).toBeUndefined();
+      expect(APPELLATE.getCombinedReceipts(tables, ids, '318547', storage)).toBeUndefined();
+      const ambiguous = { ...storage, docsToCases: { ...storage.docsToCases, '010031956734': '290338' } };
+      expect(APPELLATE.getCombinedReceipts(tables, ids, '290338', ambiguous)).toBeUndefined();
+    });
+  });
+
   const nonQueryStringUrl =
     'https://ecf.ca9.uscourts.gov/n/beam/servlet/TransportRoom';
   const caseSummaryPage =

@@ -185,6 +185,10 @@
   },
   "web_accessible_resources": [
     {
+      "resources": ["assets/js/combined-pdf.mjs"],
+      "matches": ["https://*.uscourts.gov/*"]
+    },
+    {
       "resources": [
         "assets/images/*.png",
         "assets/fonts/fontawesome-webfont.woff",

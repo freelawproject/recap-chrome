@@ -295,11 +295,48 @@ let APPELLATE = {
       if (attNumber) {
         clonedNode.dataset.attachmentNumber = attNumber;
         docsToAttachmentNumbers[docId] = attNumber;
+        if (doDoc?.doc_id) {
+          docsToAttachmentNumbers[PACER.cleanPacerDocId(doDoc.doc_id)] = attNumber;
+        }
       }
 
       links.push(docId);
     });
     return { links, docsToCases , docsToAttachmentNumbers};
+  },
+
+  // PACER uses shortened DLS IDs. Match each receipt to the corresponding
+  // attachment link, independent of the ordering of the DLS list.
+  getCombinedReceipts: function (tables, ids, caseId, storage) {
+    if (!caseId || !storage?.docsToCases || ids.length !== tables.length ||
+        new Set(ids).size !== ids.length || !ids.every(id => /^\d{7,}$/.test(id))) return;
+    // ShowDoc can name the same document as an attachment link with the
+    // receipt flag cleared. Count each canonical document ID only once.
+    const candidates = [...new Set(Object.keys(storage.docsToCases)
+      .filter(id => storage.docsToCases[id] === caseId && /^\d{11,12}$/.test(id))
+      .map(id => PACER.cleanPacerDocId(id))
+      .filter(id => ids.some(part => id.endsWith(part))))];
+    if (candidates.length !== ids.length ||
+        ids.some(part => candidates.filter(id => id.endsWith(part)).length !== 1)) return;
+    const receipts = [];
+    for (const table of tables) {
+      const criteria = [...table.querySelectorAll('td')]
+        .map(cell => cell.textContent.trim())
+        .find(text => /^Case:/.test(text));
+      const match = /^Case:\s*([^,\s]+),\s*Document:\s*(\d+)(?:-(\d+))?$/.exec(criteria);
+      if (!match) return;
+      const [, docket, documentNumber, attachment = '0'] = match;
+      const matches = candidates.filter(id =>
+        String(storage.docsToAttachmentNumbers?.[id] || '0') === attachment
+      );
+      if (matches.length !== 1) return;
+      const id = matches[0];
+      if (receipts.some(r => r.id === id || r.attachment === attachment || r.docket !== docket ||
+          r.documentNumber !== documentNumber)) return;
+      receipts.push({ docket, documentNumber, attachment, id,
+        number: match[3] ? `${documentNumber}-${attachment}` : documentNumber });
+    }
+    return receipts;
   },
 
   // get the docId from the servlet parameter of the attachment page or the single doc page

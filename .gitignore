@@ -7,3 +7,4 @@ coverage
 /.idea/
 .vscode/
 build/
+/src/assets/js/combined-pdf.mjs
