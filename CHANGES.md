@@ -11,7 +11,7 @@ Changes:
  - None yet
 
 Fixes:
- - None yet
+ - Improve browser compatibility and prevent errors during script injection and document retrieval ([443](https://github.com/freelawproject/recap-chrome/pull/443))
 
 For developers:
  - Nothing yet
