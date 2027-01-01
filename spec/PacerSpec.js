@@ -510,6 +510,12 @@ describe('The PACER module', function () {
       input.value = 'View Document';
       expect(PACER.getCaseNumberFromInputs(appellateDocumentUrl, document)).toBe('153992');
     });
+
+    it('should return a case number for a submit View Document', function () {
+      input.type = 'submit';
+      input.value = 'View Document';
+      expect(PACER.getCaseNumberFromInputs(appellateDocumentUrl, document)).toBe('153992');
+    });
   });
 
   describe('getBaseNameFromUrl', function () {
