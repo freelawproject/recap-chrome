@@ -73,28 +73,8 @@ The current status of our master branch is:
 
 Releasing a New Version
 =======================
-When a new version is needed, the release process is:
-
-1. Do the [manual QA tests][qa]
-1. Update `package.json` and `manifest.json` with a new release version.
-1. Update CHANGES.md
-1. Commit the code.
-1. Tag the code with something like:
-
-        git tag -s '0.8.4' -m "Releases 0.8.4, fixing replaceState and pushState to work in Chrome 43." -u 'mike@free.law' -f
-        git push --tags -f
-
-1. Make sure you don't have any working/testing code in your tree that could get zipped up in the next step.
-1. Run the following commands in your terminal from the project root directory to create release packages for Chrome and Firefox in the `build` folder:
-
-        npm run release-chrome
-        npm run release-firefox 
-
-   The `build.sh` script relies on the [jq][jq] command-line JSON processor. Make sure you have it installed before proceeding.
-
-1. Make a new release on [Github announcing the release][ghtags] that includes the .zip files in the release assets.
-1. Upload the `chrome-release.zip` file to the [Chrome Web Store.][market].
-1. Upload the `firefox-release.zip` file to addons.mozilla.org.
+Releases are automated: run the "Prepare release" workflow from the Actions
+tab, check the PR it opens, and merge it. See [RELEASING.md](RELEASING.md).
 
 
 Copyright
@@ -120,8 +100,6 @@ RECAP for Chrome.  If not, see: http://www.gnu.org/licenses/
 [gact]: https://github.com/features/actions
 [trainwreck]: https://dcecf.psc.uscourts.gov/cgi-bin/login.pl
 [testingmd]: https://github.com/freelawproject/recap-chrome/blob/master/TESTING.md
-[market]: https://chrome.google.com/webstore/developer/edit/oiillickanjlaeghobeeknbddaonmjnc?authuser=3#
-[ghtags]: https://github.com/freelawproject/recap-chrome/releases/new
 [csv-json]: https://court-version-scraper.herokuapp.com/courts.json
 [csv-html]: https://court-version-scraper.herokuapp.com/
 [ad]: https://github.com/audiodude
@@ -132,5 +110,3 @@ RECAP for Chrome.  If not, see: http://www.gnu.org/licenses/
 [cl]: https://github.com/freelawproject/courtlistener/issues/new
 [recap-issues]: https://github.com/freelawproject/recap/issues
 [commits]: https://github.com/angular/angular.js/blob/master/DEVELOPERS.md#-git-commit-guidelines
-[qa]: https://github.com/freelawproject/recap/wiki/QA-Testing
-[jq]: https://jqlang.github.io/jq/

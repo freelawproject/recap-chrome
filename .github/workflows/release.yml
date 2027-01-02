@@ -1,0 +1,200 @@
+# Publishes the extension. See RELEASING.md.
+#
+# A release goes out when a PR that changes the version in src/manifest.json
+# is merged to main. Ordinary merges leave the version alone, so they don't
+# ship. Use the "Prepare release" workflow to open that PR in one click.
+#
+# Flow, when main has a version that has no tag yet:
+#   1. `release` runs the tests, builds both zips, tags the commit with the
+#      version, and creates a GitHub release with the zips, a source zip, and
+#      the CHANGES.md notes.
+#   2. `publish-chrome` and `publish-firefox` upload to each store whose
+#      secrets are configured (unconfigured stores are skipped).
+#
+# Run it by hand from the Actions tab to retry a failed store upload or to
+# publish to one store only. Every step is safe to repeat: an existing
+# GitHub release is reused, and a store that already has the version is
+# left alone.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [src/manifest.json]
+  workflow_dispatch:
+    inputs:
+      stores:
+        description: Stores to publish to
+        type: choice
+        options: [both, chrome, firefox, none]
+        default: both
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    # Only main ships. The `stores` environment enforces this too.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # tag and GitHub release
+      id-token: write # build provenance
+      attestations: write # build provenance
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      publish: ${{ steps.version.outputs.publish }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # tags, for the "already released?" check
+
+      - id: version
+        name: Decide whether to release
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          version=$(jq -r .version src/manifest.json)
+          pkg=$(jq -r .version package.json)
+          if [ "$version" != "$pkg" ]; then
+            echo "::error::src/manifest.json ($version) and package.json ($pkg) disagree"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if git rev-parse -q --verify "refs/tags/$version" >/dev/null; then
+            if [ "$EVENT" = "push" ]; then
+              # The manifest changed but the version didn't (e.g. a new
+              # permission). Nothing to ship.
+              echo "$version is already tagged; nothing to release."
+              echo "publish=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            # A manual run of a released version: rebuild from its tag so the
+            # stores get exactly what was released.
+            git checkout -q "refs/tags/$version"
+          fi
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+
+      - if: steps.version.outputs.publish == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 18.x
+
+      - if: steps.version.outputs.publish == 'true'
+        name: Test
+        run: |
+          npm install
+          # npm's postinstall re-vendors jQuery and friends into src/assets/js,
+          # and the installed versions can differ from the committed copies.
+          # Put the committed files back so we test and ship exactly what's in
+          # the repo.
+          git checkout -- src/
+          npm test
+
+      - if: steps.version.outputs.publish == 'true'
+        name: Build
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          npm run release-chrome
+          npm run release-firefox
+          # AMO reviewers can ask for source; give them exactly the tagged tree.
+          git archive --format=zip --output "build/release/recap-source-$VERSION.zip" HEAD
+
+      - if: steps.version.outputs.publish == 'true'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: build/release/*.zip
+
+      - if: steps.version.outputs.publish == 'true'
+        name: Create or update the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$VERSION" build/release/*.zip --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            node scripts/release-notes.mjs "$VERSION" > notes.md
+            # Tags have no "v" prefix, matching earlier releases. Edit the
+            # title on GitHub afterwards if you want a fun one.
+            gh release create "$VERSION" build/release/*.zip \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$(git rev-parse HEAD)" \
+              --title "$VERSION" \
+              --notes-file notes.md
+          fi
+
+      - if: steps.version.outputs.publish == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: build/release/*.zip
+          if-no-files-found: error
+
+  # One job per store, so each job sees only its own store's secrets. These
+  # jobs never run `npm install`: the publish scripts use only Node built-ins,
+  # so no third-party code runs where a store secret is visible.
+  publish-chrome:
+    needs: release
+    if: >-
+      needs.release.outputs.publish == 'true' &&
+      (github.event_name == 'push' || inputs.stores == 'both' || inputs.stores == 'chrome')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: stores
+    permissions:
+      contents: read
+      # Keyless Chrome Web Store auth (Workload Identity Federation). Google
+      # only trusts tokens from this repo's `stores` environment on main.
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release.outputs.version }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.x
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: build/release
+      - run: node scripts/publish/chrome.mjs
+        env:
+          CWS_WORKLOAD_IDENTITY_PROVIDER: ${{ secrets.CWS_WORKLOAD_IDENTITY_PROVIDER }}
+          CWS_SERVICE_ACCOUNT: ${{ secrets.CWS_SERVICE_ACCOUNT }}
+          CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+          CWS_EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+
+  publish-firefox:
+    needs: release
+    if: >-
+      needs.release.outputs.publish == 'true' &&
+      (github.event_name == 'push' || inputs.stores == 'both' || inputs.stores == 'firefox')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: stores
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release.outputs.version }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.x
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: build/release
+      - run: SOURCE_ZIP="$(ls build/release/recap-source-*.zip)" node scripts/publish/firefox.mjs
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
