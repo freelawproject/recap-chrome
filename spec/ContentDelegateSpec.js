@@ -1223,6 +1223,7 @@ describe('The ContentDelegate class', function () {
       });
 
       it('adds custom button for filing users', async function () {
+        document.querySelector = Document.prototype.querySelector;
         const cd = singleDocContentDelegate;
         overwriteFormSubmitMethod = jasmine.createSpy();
         spyOn(PACER, 'hasFilingCookie').and.returnValue(true);

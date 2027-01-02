@@ -11,7 +11,7 @@ Changes:
  - None yet
 
 Fixes:
- - None yet
+ - Prevent ZIP download pages from freezing on unrelated browser messages and save ZIPs before waiting for RECAP uploads ([442](https://github.com/freelawproject/recap-chrome/pull/442))
 
 For developers:
  - Nothing yet

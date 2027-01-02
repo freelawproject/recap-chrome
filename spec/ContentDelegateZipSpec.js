@@ -68,7 +68,7 @@ describe('The ContentDelegate class', () => {
           .createSpy()
           .and.callFake(() =>
             Promise.resolve(
-              `<html><iframe src="http://dummylink.com"></iframe></html>`
+              `<html><iframe src="/cgi-bin/show_temp.pl?test"></iframe></html>`
             )
           );
         res.json = jasmine
@@ -86,6 +86,10 @@ describe('The ContentDelegate class', () => {
     });
 
     afterEach(() => {
+      document.querySelectorAll('#cmecfMainContent, #loading-message').forEach(node => node.remove());
+      document.querySelectorAll('button').forEach(button => {
+        if (button.textContent === 'Download Documents') button.remove();
+      });
       delete window.chrome;
       window.fetch = nativeFetch;
     });
@@ -94,13 +98,7 @@ describe('The ContentDelegate class', () => {
       cd = zipFileContentDelegate;
 
       beforeEach(() => {
-        document.querySelector = jasmine
-          .createSpy('querySelector')
-          .and.callFake((id) =>
-            document.querySelectorAll(id).length
-              ? document.querySelectorAll(id)[0]
-              : null
-          );
+        document.querySelector = Document.prototype.querySelector;
       });
 
       describe('it is not a downloadAllDocumentsPage', () => {
@@ -184,23 +182,29 @@ describe('The ContentDelegate class', () => {
           expect(onclick).toEqual(expectedOnclick);
         });
 
-        it('should remove the onclick attribute from the form and input', () => {
+        it('replaces the native download input with a button', () => {
           cd.handleZipFilePageView();
           const input = document.querySelector(
             'input[value="Download Documents"]'
           );
-          expect(input.onclick).not.toBeTruthy();
+          expect(input).toBeNull();
+          expect(document.querySelector('button')).toBeTruthy();
         });
 
-        it('should add an eventListener to the page', () => {
+        it('handles the download button directly', () => {
+          spyOn(cd, 'onDownloadAllSubmit');
           cd.handleZipFilePageView();
-          expect(window.addEventListener).toHaveBeenCalled();
+          document.querySelector('button').click();
+          expect(cd.onDownloadAllSubmit).toHaveBeenCalledWith({ data: { id: eventUrl } });
         });
       });
     });
 
     describe('onDownloadAllSubmit', function () {
       beforeEach(async () => {
+        cd.zipStarted = false;
+        window.chrome.storage.local.set.and.callFake((data, cb) => cb());
+        spyOn(HTMLAnchorElement.prototype, 'click');
         dispatchBackgroundFetch = jasmine
           .createSpy()
           .and.callFake(fakeBackgroundFetch);
@@ -215,6 +219,27 @@ describe('The ContentDelegate class', () => {
         document.body.appendChild(mainContainer);
 
         await cd.onDownloadAllSubmit({ data: { id: eventUrl } });
+      });
+
+      it('saves the Texas receipt ZIP even if the upload fails', async () => {
+        cd.zipStarted = false;
+        mainContainer.innerHTML = '<table><tr><td>Description:</td><td>Image146-0</td>' +
+          '<td>Case Number:</td><td>6:24-cv-00197-CRW</td></tr></table>';
+        cd.court = 'txwd';
+        window.chrome.storage.local.get.and.callFake((key, cb) =>
+          cb({ options: { recap_enabled: true, lawyer_style_filenames: true } }));
+        dispatchBackgroundFetch.and.resolveTo({ error: 'Upload failed' });
+        window.fetch.and.resolveTo(new Response(blob));
+        await cd.onDownloadAllSubmit({ data: { id: '/cgi-bin/show_multidocs.pl?caseid=1172783322&zipit=1' } });
+        expect(mainContainer.querySelector('a').download).toBe('W.D.Tex._6:24-cv-00197-CRW_146.zip');
+        expect(mainContainer.textContent).toContain('could not confirm the upload');
+        cd.court = 'canb';
+      });
+
+      it('saves the file only once even if both receipt buttons are clicked', async () => {
+        await cd.onDownloadAllSubmit({ data: { id: eventUrl } });
+        expect(HTMLAnchorElement.prototype.click).toHaveBeenCalledTimes(1);
+        expect(dispatchBackgroundFetch).toHaveBeenCalledTimes(1);
       });
 
       it('fetches the page html and extracts the zipFile url', function () {
